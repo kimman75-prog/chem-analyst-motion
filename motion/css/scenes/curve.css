@@ -1,0 +1,24 @@
+/* curve 장면 고유 스타일 — 공통은 css/engine.css. .sc-cv 는 이 장면이 켜질 때만 #app 에 붙는다(js/scenes/curve.js mount).
+   끌어놓기 칩(.cv-chip)은 환경기능사 oral.css 의 .o-chip 과 같은 결. */
+.sc-cv .ch { font-size: 17px; line-height: 1.25; padding-top: 8px; padding-bottom: 8px; }
+@media (max-width: 1100px) { .sc-cv .ch { font-size: 15.5px; } }
+.sc-cv #cap { width: max-content; max-width: min(92%, 960px); }
+.sc-cv #prog li { width: 40px; }
+@media (max-width: 1100px) { .sc-cv #prog li { width: 26px; } }
+
+.cv-tray { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; justify-content: center; align-content: center; opacity: 0; transform: translateY(8px); transition: opacity .35s ease, transform .45s cubic-bezier(.2, .9, .2, 1); }
+.cv-tray.in { opacity: 1; transform: none; }
+.cv-chip {
+  font: inherit; font-size: 20px; font-weight: 800; color: var(--ink); line-height: 1.2; font-variant-numeric: tabular-nums;
+  background: #fff; border: 1.5px solid var(--lav-3); border-radius: 12px; padding: 8px 16px; min-height: 46px;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  box-shadow: 0 2px 6px rgba(110, 118, 200, .10);
+  transition: opacity .25s, border-color .2s, box-shadow .2s;
+}
+.cv-chip:hover { border-color: var(--acc); box-shadow: 0 6px 16px rgba(110, 118, 200, .20); }
+.cv-chip.drag { opacity: .3; }
+.cv-chip.gone { display: none; }
+.cv-chip.wrong { border-color: var(--bad); color: var(--bad); animation: shake .45s; }
+.cv-ghost { position: fixed; z-index: 80; pointer-events: none; cursor: grabbing; border-color: var(--acc); box-shadow: 0 10px 24px rgba(79, 87, 168, .30); }
+@media (max-width: 1100px) { .cv-chip { font-size: 18px; padding: 6px 13px; min-height: 42px; } }
+@media (max-width: 560px) { .cv-chip { font-size: 16.5px; padding: 6px 11px; min-height: 40px; } .cv-tray { gap: 7px; } }

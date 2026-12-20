@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>분광광도계 3D — 사용법 · 연습 · 실제 구동</title>
+<link rel="stylesheet" href="spectro3d.css">
+</head>
+<body data-mode="manual">
+<header class="band">
+  <h1>분광광도계 3D</h1>
+  <nav class="modes" aria-label="단계">
+    <button type="button" data-mode="manual">① 사용법</button>
+    <button type="button" data-mode="practice">② 연습</button>
+    <button type="button" data-mode="real">③ 실제 구동</button>
+  </nav>
+  <button type="button" class="hide-all" id="hideAll">패널 접기</button>
+</header>
+<main class="stage" id="stage">
+  <canvas id="gl" aria-label="3D 분광광도계 — 끌어서 돌려 보기, 휠·두 손가락으로 확대, 키·뚜껑·전원·화면 누르기, 셀 끌어 넣기"></canvas>
+
+  <div class="ov col-l">
+    <section class="card for-practice" id="guideCard">
+      <div class="hd"><h2>다음 할 일</h2><button type="button" class="fold" aria-label="접기">–</button></div>
+      <div class="bd">
+        <p class="guide" id="gText"></p>
+        <div class="row"><span class="miss" id="gMiss">실수 0</span><button type="button" id="gShow">보여 주기</button></div>
+      </div>
+    </section>
+    <section class="card for-real" id="realCard">
+      <div class="bd row">
+        <span class="time" id="rTime">⏱ 00:00</span><span class="miss" id="rMiss">실수 0</span>
+        <button type="button" id="rRec">기록</button><button type="button" id="rEnd">끝내기</button>
+      </div>
+    </section>
+    <section class="card for-quick folded" id="quickCard">
+      <div class="hd"><h2>빠른 체험</h2><button type="button" class="fold" aria-label="펼치기">+</button></div>
+      <div class="bd">
+        <div class="samples" id="samples"></div>
+        <form id="absForm" autocomplete="off">
+          <input id="absIn" inputmode="decimal" placeholder="흡광도 0.000~3.000" aria-label="흡광도">
+          <button type="submit">측정</button>
+        </form>
+        <p class="err" id="absErr"></p>
+        <button type="button" class="prep" id="prep">자동 준비 (전원 → 1 → 540 → ZERO)</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="ov col-r">
+    <div class="tools">
+      <div class="views" role="group" aria-label="시점 바로가기">
+        <button type="button" data-view="front">정면</button>
+        <button type="button" data-view="cell">셀 투입부</button>
+        <button type="button" data-view="screen">화면</button>
+      </div>
+      <button type="button" class="back" id="backBtn" hidden>← 전체 보기</button>
+      <button type="button" class="rot" id="rotBtn" disabled>↻ 돌리기</button>
+    </div>
+    <section class="card for-rec" id="recCard">
+      <div class="hd"><h2>측정 기록</h2><button type="button" class="fold" aria-label="접기">–</button></div>
+      <div class="bd"><table class="rec" id="recTable"></table></div>
+    </section>
+  </div>
+
+  <section class="ov card manual for-manual" id="manualCard" aria-live="polite">
+    <div class="hd"><h2 id="mTitle"></h2><span class="page" id="mPage"></span><button type="button" class="fold" aria-label="접기">–</button></div>
+    <div class="bd">
+      <p id="mA"></p>
+      <p id="mB"></p>
+      <div class="nav">
+        <button type="button" id="mPrev">← 앞</button>
+        <button type="button" id="mNext">다음 →</button>
+        <button type="button" class="go" id="mGo" hidden>② 연습 시작 →</button>
+      </div>
+    </div>
+  </section>
+
+  <p class="ov toast" id="toast" hidden></p>
+
+  <section class="ov result" id="result" hidden>
+    <div class="result-box">
+      <h2>③ 실제 구동 결과</h2>
+      <table class="rec" id="resTable"></table>
+      <p class="sum" id="resSum"></p>
+      <div class="nav"><button type="button" id="resAgain">다시 하기</button><button type="button" id="resClose">닫기</button></div>
+    </div>
+  </section>
+</main>
+<script src="dist/spectro3d.js"></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>화학분석기능사 실기 모션그래픽</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="css/engine.css">
+<link rel="stylesheet" href="css/menu.css">
+<link rel="stylesheet" href="css/scenes/standards.css">
+<link rel="stylesheet" href="css/scenes/makeup.css">
+<link rel="stylesheet" href="css/scenes/photometer.css">
+<link rel="stylesheet" href="css/scenes/cell.css">
+<link rel="stylesheet" href="css/scenes/measure.css">
+<link rel="stylesheet" href="css/scenes/curve.css">
+<link rel="stylesheet" href="css/scenes/unknown.css">
+<link rel="stylesheet" href="css/scenes/answer.css">
+<link rel="stylesheet" href="css/scenes/finish.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><span class="brand-k">화학분석기능사 실기</span><span class="brand-t" id="brandT"></span></div>
+    <ol id="prog" aria-label="진행"></ol>
+    <div class="meta"><span id="stepName"></span><span class="sep"></span><span id="miss">실수 0</span></div>
+  </header>
+
+  <main id="stage">
+    <svg id="sv" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet">
+      <!-- 공통 바탕·그림자. 장면 고유 defs 는 엔진이 이 defs 뒤에 붙인다 -->
+      <defs>
+        <linearGradient id="gBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfbfe"/><stop offset="1" stop-color="#eef0fb"/></linearGradient>
+        <filter id="fSh" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#3d4280" flood-opacity=".12"/></filter>
+        <filter id="fShS" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#3d4280" flood-opacity=".18"/></filter>
+        <pattern id="pDots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#c9cdec" opacity=".55"/></pattern>
+      </defs>
+
+      <!-- 바탕 -->
+      <rect x="-800" y="-600" width="3200" height="2100" fill="url(#gBg)"/>
+      <g id="bgDots"><rect x="-800" y="-600" width="3200" height="2100" fill="url(#pDots)" opacity=".7"/></g>
+      <g id="bgPar"><circle cx="1320" cy="180" r="260" fill="#e6e8f8" opacity=".55"/>
+      <circle cx="210" cy="760" r="180" fill="#e6e8f8" opacity=".45"/>
+      <circle cx="760" cy="60" r="90" fill="#e6e8f8" opacity=".5"/></g>
+
+      <!-- 장면: js/scenes/*.js 가 채운다 -->
+      <g id="scene"></g>
+
+      <!-- 제목(문구·자리는 장면이 준다) -->
+      <g id="title" opacity="0">
+        <text class="sv-title"></text>
+        <text class="sv-tsub"></text>
+      </g>
+    </svg>
+    <div id="cap" aria-live="polite"><span id="capT"></span></div>
+  </main>
+
+  <footer id="bar">
+    <div id="choices" role="group" aria-label="동작 고르기"></div>
+    <div class="tools">
+      <button id="btnDemo" class="tl" type="button">시연 보기</button>
+      <button id="btnRe" class="tl" type="button">처음부터</button>
+      <button id="btnHome" class="tl" type="button">처음으로</button>
+    </div>
+  </footer>
+</div>
+<script src="js/engine.js"></script>
+<script src="js/props.js"></script>
+<script src="js/chem_glass.js"></script>
+<script src="js/chem_spectro.js"></script>
+<script src="js/spectro3d_embed.js"></script>
+<script src="js/menu.js"></script>
+<!-- 파트 1–9 = 실제 실험만(입실·이동·기구 배치 없음). 장면 파일이 아직 없으면 메뉴에서 「준비 중」 -->
+<script src="js/scenes/standards.js"></script>
+<script src="js/scenes/makeup.js"></script>
+<script src="js/scenes/photometer.js"></script>
+<script src="js/scenes/cell.js"></script>
+<script src="js/scenes/measure.js"></script>
+<script src="js/scenes/curve.js"></script>
+<script src="js/scenes/unknown.js"></script>
+<script src="js/scenes/answer.js"></script>
+<script src="js/scenes/finish.js"></script>
+<script src="js/scenes/intro.js"></script>
+</body>
+</html>

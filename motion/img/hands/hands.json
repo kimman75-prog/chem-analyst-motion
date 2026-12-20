@@ -1,0 +1,309 @@
+{
+ "_note": "좌표는 모두 px. src=원본(피펫잡은손.png 1008x1066) 좌표, png=잘린 PNG 좌표(= src - offset). @2x 는 png 좌표 x2. 원본 좌표에 PNG 를 offset 위치에 놓으면 원본과 같은 자리.",
+ "source": {
+  "file": "D:/DB/3_book/image/피펫잡은손.png",
+  "w": 1008,
+  "h": 1066,
+  "bg": [
+   245,
+   245,
+   253
+  ]
+ },
+ "right_grip": {
+  "file": "right_grip.png",
+  "file2x": "right_grip@2x.png",
+  "w": 510,
+  "h": 236,
+  "offset": [
+   464,
+   269
+  ],
+  "anchors": {
+   "filler_axis": {
+    "src": [
+     529.5,
+     332.1
+    ],
+    "png": [
+     65.5,
+     63.1
+    ]
+   },
+   "S_center": {
+    "src": [
+     529.5,
+     332.1
+    ],
+    "png": [
+     65.5,
+     63.1
+    ]
+   },
+   "E_center": {
+    "src": [
+     453.3,
+     396.9
+    ],
+    "png": [
+     -10.7,
+     127.9
+    ]
+   },
+   "E_arm_joint": {
+    "src": [
+     507.0,
+     397.5
+    ],
+    "png": [
+     43.0,
+     128.5
+    ]
+   },
+   "thumb_tip": {
+    "src": [
+     543.2,
+     323.3
+    ],
+    "png": [
+     79.2,
+     54.3
+    ]
+   },
+   "wrist": {
+    "src": [
+     721.5,
+     381.8
+    ],
+    "png": [
+     257.5,
+     112.8
+    ]
+   },
+   "sleeve_center": {
+    "src": [
+     839.9,
+     400.8
+    ],
+    "png": [
+     375.9,
+     131.8
+    ]
+   },
+   "sleeve_far_end": {
+    "src": [
+     958.1,
+     419.8
+    ],
+    "png": [
+     494.1,
+     150.8
+    ]
+   }
+  },
+  "axis_x_png": 65.5,
+  "sleeve_angle_deg": -170.9,
+  "sleeve_width": 164.5
+ },
+ "left_hold": {
+  "file": "left_hold.png",
+  "file2x": "left_hold@2x.png",
+  "w": 514,
+  "h": 184,
+  "offset": [
+   73,
+   434
+  ],
+  "anchors": {
+   "pipette_axis": {
+    "src": [
+     529.5,
+     504.0
+    ],
+    "png": [
+     456.5,
+     70.0
+    ]
+   },
+   "touch_top": {
+    "src": [
+     529.5,
+     471.0
+    ],
+    "png": [
+     456.5,
+     37.0
+    ]
+   },
+   "touch_bottom": {
+    "src": [
+     529.5,
+     537.0
+    ],
+    "png": [
+     456.5,
+     103.0
+    ]
+   },
+   "finger_split": {
+    "src": [
+     529.5,
+     504.0
+    ],
+    "png": [
+     456.5,
+     70.0
+    ]
+   },
+   "fingertip": {
+    "src": [
+     581.0,
+     519.0
+    ],
+    "png": [
+     508.0,
+     85.0
+    ]
+   },
+   "wrist": {
+    "src": [
+     325.2,
+     524.4
+    ],
+    "png": [
+     252.2,
+     90.4
+    ]
+   },
+   "sleeve_center": {
+    "src": [
+     202.4,
+     524.7
+    ],
+    "png": [
+     129.4,
+     90.7
+    ]
+   },
+   "sleeve_far_end": {
+    "src": [
+     82.9,
+     525.0
+    ],
+    "png": [
+     9.9,
+     91.0
+    ]
+   }
+  },
+  "axis_x_png": 456.5,
+  "touch_y_png": [
+   37,
+   103
+  ],
+  "sleeve_angle_deg": -0.1,
+  "sleeve_width": 163.4
+ },
+ "apparatus_src": {
+  "bulb": {
+   "cx": 530.0,
+   "top": 133,
+   "bottom": 290,
+   "x0": 460,
+   "x1": 599,
+   "w": 140,
+   "h": 157,
+   "widest_y": 215.0,
+   "ellipse": {
+    "cx": 529.7,
+    "cy": 215.2,
+    "rx": 70.1,
+    "ry": 81.9
+   }
+  },
+  "body": {
+   "axis_x": 529.5,
+   "x0": 507.0,
+   "x1": 551.0,
+   "w": 45.0,
+   "top": 290,
+   "bottom": 453
+  },
+  "A": {
+   "cx": 529.7,
+   "cy": 114.1,
+   "r_disc": 18.9,
+   "ring_w": 3
+  },
+  "S": {
+   "cx": 529.5,
+   "cy": 332.1,
+   "r_disc": 18.8,
+   "ring_w": 3
+  },
+  "E": {
+   "cx": 453.3,
+   "cy": 396.9,
+   "r_disc": 18.8,
+   "ring_w": 3
+  },
+  "e_arm": {
+   "axis_y": 397.5,
+   "y0": 384,
+   "y1": 410,
+   "h": 27,
+   "knob": {
+    "x0": 338,
+    "x1": 375,
+    "y0": 370,
+    "y1": 424
+   }
+  },
+  "joint": {
+   "filler_bottom_y": 453,
+   "pipette_visible_y": [
+    453,
+    470
+   ]
+  },
+  "pipette": {
+   "axis_x": 529.5,
+   "stem_w": 39.0,
+   "stem_inner_w": 28,
+   "line_w": 5.5,
+   "stem_x0": 510.0,
+   "stem_x1": 548.0,
+   "mark": {
+    "y0": 614,
+    "y1": 618,
+    "y": 616.5,
+    "x0": 509,
+    "x1": 549
+   },
+   "belly": {
+    "y0": 668,
+    "y1": 825,
+    "cy": 747.0,
+    "x0": 493,
+    "x1": 565,
+    "w": 73
+   },
+   "taper_y": 1000,
+   "tip_y": 1059
+  }
+ },
+ "ratios": {
+  "_unit": "피펫 줄기 바깥 폭 = 1",
+  "bulb_w": 3.6,
+  "bulb_h": 4.0,
+  "body_w": 1.2,
+  "body_h": 4.2,
+  "label_r_outer": 0.6,
+  "e_arm_h": 0.7,
+  "e_arm_len_from_axis": 4.9,
+  "belly_w": 1.9,
+  "belly_h": 4.0,
+  "mark_below_joint": 4.2,
+  "pipette_len_joint_to_tip": 15.5
+ }
+}

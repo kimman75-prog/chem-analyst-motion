@@ -1,0 +1,12 @@
+/* cell 장면 고유 스타일 — 공통은 css/engine.css. .sc-cl 는 이 장면이 켜질 때만 #app 에 붙는다(js/scenes/cell.js mount). */
+
+/* 보기 문장이 길다 — 한 단계 줄이고 두 줄까지 허용 */
+.sc-cl .ch { font-size: 17px; line-height: 1.25; padding-top: 8px; padding-bottom: 8px; }
+@media (max-width: 1100px) { .sc-cl .ch { font-size: 15.5px; } }
+
+/* 자막은 글자 폭만큼만 */
+.sc-cl #cap { width: max-content; max-width: min(92%, 960px); }
+
+/* 진행 막대 칸 — 위 띠 한 줄 유지 */
+.sc-cl #prog li { width: 40px; }
+@media (max-width: 1100px) { .sc-cl #prog li { width: 26px; } }

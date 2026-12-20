@@ -1,0 +1,17 @@
+# 올리는 것: motion(새 앱) · spectro3d(3D 분광광도계, 고정본)
+/*
+!/.gitignore
+!/README.md
+!/index.html
+!/motion/
+!/spectro3d/
+
+/motion/_qa/
+/motion/STATE_*.md
+/motion/TASK_*.md
+/motion/finish.js
+
+/spectro3d/node_modules/
+/spectro3d/__pycache__/
+/spectro3d/tools/
+/spectro3d/TASK*.md
