@@ -15,7 +15,8 @@
   // ───────────────────────────── 자리(세계 좌표 · 책상 윗면 y 820)
   var TY = 820, STK = 250, WST = 520, FX = [900, 1150, 1400], PPM = [5, 10, 15], ML = [.5, 1, 1.5], FS = 1.15;   // FS = 플라스크 배율(높이 391)
   var EMPTY = G.PIP.L, KIND = 'm2';
-  var RY_UP = -20, RY_DIP = 95, RY_WIN = -40, RY_F = Math.round(TY - 170 * 2 * 1.15 + 35 - G.RIG_TIP);     // 고무구 가운데 y: 원액 비커 위 · 원액 속 · 폐액 비커 안 · 플라스크 목 안(끝이 목 안쪽 벽)
+  var RY_UP = -20, RY_DIP = 95, RY_WIN = -40, RY_F = Math.round(TY - 170 * 2 * 1.15 + 60 - G.RIG_TIP);     // 고무구 가운데 y: 원액 비커 위 · 원액 속 · 폐액 비커 안 · 플라스크 목 안(끝이 목 안쪽 벽)
+  var RY_LIFT = Math.round(TY - 170 * 2 * 1.15 - 40 - G.RIG_TIP);   // v2.2 옆으로 옮길 때 높이 — 피펫 끝이 플라스크 입구보다 40 위
   function LY(read) { return G.pipY(KIND, read); }             // 눈금 읽음 → 피펫 안 액면 y
   var STOCK = G.kmno4(1000);
 
@@ -36,6 +37,7 @@
     '<g id="stBench"></g>',
     '<g id="stFlow"></g>',
     rig.svg,
+    '<g id="stFront"></g>',                                    // v2.2 피펫이 목 안에 들 때 목 앞 유리를 피펫 위에 덧그림(병 안으로 들어간 것처럼)
     '<g id="stLens"></g>',
     '<g id="stCalc" opacity="0"></g>',
     '<g id="stPick"></g>'
@@ -95,11 +97,23 @@
     $('stCalc').setAttribute('opacity', r2(S.calc));
     var r = S.rg; r.kind = KIND; r.col = STOCK; r.gcut = G.bandY();   // v2 F: 자막 띠 밑으로 내려간 눈금·숫자는 그리지 않음
     rig.set(r);
+    var fr = '', tp = rig.tip(r);
+    FX.forEach(function (x) { if (r.show > .01 && Math.abs(tp[0] - x) < 30 && tp[1] > G.flaskTopY({ x: x, y: TY, s: FS }) - 4) fr += G.flaskFront({ x: x, y: TY, s: FS }); });
+    G.put($('stFront'), fr);
   }
 
   // ───────────────────────────── 동작 조각
   var A = {
-    to: function (x, y, sec) { return mv(S.rg, { x: x, y: y }, sec || 1); },
+    // v2.2(사용자 「병 위에서 넣어야 · 옆에서 이동시키면 병 목을 통과」) — 옆으로 옮길 때 끝이 낮으면(입구보다 아래)
+    //   ① 곧게 들어 올려 끝을 입구 위로 → ② 그 높이로 옆 이동 → ③ 곧게 내려 넣는다. 세로로만 움직이면 그대로
+    to: function (x, y, sec) {
+      sec = sec || 1;
+      var r = S.rg, low = function (yy) { return yy > RY_LIFT + 1; };
+      if (Math.abs(x - r.x) < 2 || (!low(r.y) && !low(y))) return mv(r, { x: x, y: y }, sec);
+      var p = low(r.y) ? mv(r, { y: RY_LIFT }, sec * .4) : Promise.resolve();
+      return p.then(function () { return mv(r, { x: x, y: low(y) ? RY_LIFT : y }, sec * .7); })
+        .then(function () { return low(y) ? mv(r, { y: y }, sec * .65) : null; });
+    },
     suck: function (ly, sec) { S.rg.pose = 's'; S.rg.tag = 'S'; return tween(S.rg, 'ly', ly, sec || 2, easeOut).then(function () { S.rg.tag = ''; }); },
     give: function (ly, sec, to, wall) {
       S.rg.pose = 'e'; S.rg.tag = 'E'; S.flowTo = to; S.wall = wall ? 1 : 0;
@@ -114,7 +128,7 @@
         .then(function () { return A.to(STK, RY_UP, .5); })
         .then(function () { return A.give(LY(0), .9, [STK, TY - 70], 0); });
     },
-    toFlask: function (i) { return A.to(FX[i], RY_UP - 120, .9).then(function () { return A.to(FX[i] - 8, RY_F, .7); }); },
+    toFlask: function (i) { return A.to(FX[i] - 8, RY_F, 1.7); },   // v2.2 입구 위로 들어 옮긴 뒤 곧게 내려 목 안으로
     deliver: function (i, ml) {   // 플라스크 i 에 ml 만큼(0 → ml 눈금) — 확대경으로 눈금을 보며
       var lx = FX[i] + 190, ly = RY_F + G.JOINT + LY(ml);
       return camTo('z' + i, 1).then(function () { return A.lensOn(lx, ly, ml, ml, 0); })
@@ -296,9 +310,9 @@
     calc: [450, 200, 1150, 590]
   };
   FX.forEach(function (x, i) {
-    CAMS['f' + i] = [x - 230, 390, x + 230, 850];       // 플라스크 전체 + 피펫 아랫부분(손은 위로 벗어남)
+    CAMS['f' + i] = [x - 230, 290, x + 230, 850];       // 플라스크 전체 + 피펫 아랫부분(손은 위로 벗어남)
     CAMS['z' + i] = [x - 190, -40, x + 360, 540];        // 눈금 확대경 + 피펫 끝(목 안)
-    PORT['f' + i] = [x - 120, 420, x + 120, 845];
+    PORT['f' + i] = [x - 120, 300, x + 120, 845];
     PORT['z' + i] = [x - 60, 0, x + 330, 420];
   });
 

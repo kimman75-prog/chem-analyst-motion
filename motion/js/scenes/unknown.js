@@ -14,7 +14,8 @@
 
   var TY = 820, STK = 250, WST = 520, FX = 920, KIND = 'm10';
   var EMPTY = G.PIP.L, ZERO = G.pipY(KIND, 0), TEN = G.pipY(KIND, 10);   // 메스피펫 0 눈금 · 10 mL 눈금(피펫 좌표 y)
-  var FS = 1.15, RY_UP = -20, RY_DIP = 95, RY_WIN = -40, RY_F = Math.round(TY - 170 * 2 * FS + 35 - G.RIG_TIP);
+  var FS = 1.15, RY_UP = -20, RY_DIP = 95, RY_WIN = -40, RY_F = Math.round(TY - 170 * 2 * FS + 60 - G.RIG_TIP);
+  var RY_LIFT = Math.round(TY - 170 * 2 * FS - 40 - G.RIG_TIP);   // v2.2 옆으로 옮길 때 높이 — 피펫 끝이 입구보다 40 위
   var UNK = G.kmno4(70), FO = { x: FX, y: TY, s: FS }, MOUTH = G.flaskTopY(FO), FMARK = G.flaskMarkY(FO);
   var WS = .8, WROT = -28;
 
@@ -31,7 +32,7 @@
   fresh();
 
   var rig = G.rig('ukRig');
-  var SVG = '<g id="ukBench"></g><g id="ukFl"></g><g id="ukFlow"></g>' + rig.svg + '<g id="ukWb"></g><g id="ukLens"></g><g id="ukPan"></g><g id="ukPick"></g>';
+  var SVG = '<g id="ukBench"></g><g id="ukFl"></g><g id="ukFlow"></g>' + rig.svg + '<g id="ukFront"></g><g id="ukWb"></g><g id="ukLens"></g><g id="ukPan"></g><g id="ukPick"></g>';
 
   function wtip(wb) { var a = wb.rot * Math.PI / 180, lx = G.WTIP[0] * WS, ly = G.WTIP[1] * WS; return [wb.x + Math.cos(a) * lx - Math.sin(a) * ly, wb.y + Math.sin(a) * lx + Math.cos(a) * ly]; }
   function wbAt() { var t = wtip({ x: 0, y: 0, rot: WROT }); return { x: FX + 4 - t[0], y: MOUTH - 24 - t[1] }; }
@@ -95,10 +96,20 @@
     G.put($('ukPan'), panelSVG());
     G.put($('ukPick'), pickSVG());
     var r = S.rg; r.kind = KIND; r.col = UNK; r.gcut = G.bandY(); rig.set(r);   // v2 F: 자막 띠 밑으로 내려간 눈금·숫자는 그리지 않음
+    var tp = rig.tip(r);   // v2.2 피펫 끝이 목 안이면 목 앞 유리를 피펫 위에 덧그림
+    G.put($('ukFront'), r.show > .01 && !S.ang && S.stop < .01 && Math.abs(tp[0] - FX) < 30 && tp[1] > MOUTH - 4 ? G.flaskFront(FO) : '');
   }
 
   var A = {
-    to: function (x, y, sec) { return mv(S.rg, { x: x, y: y }, sec || 1); },
+    // v2.2(사용자 「병 위에서 넣어야 · 옆에서 이동시키면 병 목을 통과」) — 옆으로 옮길 때 끝이 낮으면 곧게 들어 → 입구 위 높이로 옆 이동 → 곧게 내림
+    to: function (x, y, sec) {
+      sec = sec || 1;
+      var r = S.rg, low = function (yy) { return yy > RY_LIFT + 1; };
+      if (Math.abs(x - r.x) < 2 || (!low(r.y) && !low(y))) return mv(r, { x: x, y: y }, sec);
+      var p = low(r.y) ? mv(r, { y: RY_LIFT }, sec * .4) : Promise.resolve();
+      return p.then(function () { return mv(r, { x: x, y: low(y) ? RY_LIFT : y }, sec * .7); })
+        .then(function () { return low(y) ? mv(r, { y: y }, sec * .65) : null; });
+    },
     suck: function (ly, sec) { S.rg.pose = 's'; S.rg.tag = 'S'; return tween(S.rg, 'ly', ly, sec || 2, easeOut).then(function () { S.rg.tag = ''; }); },
     give: function (ly, sec, to, wall) {
       S.rg.pose = 'e'; S.rg.tag = 'E'; S.flowTo = to; S.wall = wall ? 1 : 0; tween(S, 'flow', 1, .25);
@@ -189,7 +200,7 @@
     },
     {
       id: 'move', name: '플라스크로 옮기기', cam: 'f', setup: function () { held(ZERO); },
-      enter: function () { return A.to(FX, RY_UP - 120, 1.1).then(function () { return A.to(FX - 8, RY_F, .7); }); },
+      enter: function () { return A.to(FX - 8, RY_F, 1.9); },   // v2.2 입구 위로 들어 옮긴 뒤 곧게 내려 목 안으로
       guide: '「미지」 100 mL 플라스크 입구예요.\n0 눈금에서 10 mL를 어떻게 넣을까요?',
       ch: [
         { t: '플라스크 위 공중에서 E로', bad: '공중에서 떨어뜨리면 튀어서\n양이 줄어요. 끝을 목 벽에 대요.' },
@@ -258,7 +269,7 @@
       stock: [20, -150, 780, 840],
       dip: [0, 300, 640, 860],
       mark: [110, 110, 640, 520],
-      f: [FX - 230, 390, FX + 230, 850],
+      f: [FX - 230, 290, FX + 230, 850],
       z: [FX - 190, 200, FX + 330, 600],          // v2 F: 10 mL 눈금 확대경 + 피펫 끝(목 안)
       water: [FX - 240, 300, FX + 440, 860],
       mix: [FX - 250, 320, FX + 250, 860],
@@ -267,7 +278,7 @@
       stock: [90, 330, 600, 860],
       dip: [130, 360, 630, 860],
       mark: [180, 80, 620, 510],
-      f: [FX - 120, 420, FX + 120, 845],
+      f: [FX - 120, 300, FX + 120, 845],
       z: [FX - 60, 210, FX + 330, 580],
       water: [FX - 80, 290, FX + 360, 850],
       mix: [FX - 200, 380, FX + 200, 860]

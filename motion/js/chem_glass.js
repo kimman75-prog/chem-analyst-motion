@@ -39,6 +39,7 @@
   // ───────────────────────────── 공통 defs
   var DEFS =
     '<linearGradient id="cgGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".6"/><stop offset=".5" stop-color="#eef0fb" stop-opacity=".22"/><stop offset="1" stop-color="#c9cdef" stop-opacity=".5"/></linearGradient>' +
+    '<linearGradient id="cgNeck" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f3fd" stop-opacity=".42"/><stop offset=".6" stop-color="#f1f3fd" stop-opacity=".34"/><stop offset="1" stop-color="#f1f3fd" stop-opacity="0"/></linearGradient>' +   // v2.2 목 앞 유리(아래로 갈수록 사라져 끝선이 안 보임)
     '<linearGradient id="cgWash" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f3f5fd"/><stop offset="1" stop-color="#dfe3f6"/></linearGradient>' +
     '<radialGradient id="cgRub" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff8a80"/><stop offset=".55" stop-color="#e0403a"/><stop offset="1" stop-color="#a8221f"/></radialGradient>' +
     '<linearGradient id="cgShine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>';
@@ -129,6 +130,8 @@
       s += '<path d="' + liquidD(K, hL, hL > 70 ? 1.6 : 1) + '" fill="' + fill + '" opacity=".93"/>';
     }
     s += '<path d="' + flaskOutline(K) + '" fill="url(#cgGlass)" stroke="' + LINE + '" stroke-width="' + SW + '" stroke-linejoin="round"/>';
+    // v2.2 입구를 둥근 구멍(타원 테)으로 — 윤곽의 윗변 직선을 덮는다. 앞쪽 테(아래 반원)는 피펫이 들어갈 때 flaskFront 가 피펫 앞에 다시 그린다
+    s += '<ellipse cx="0" cy="' + r1(-FH * K) + '" rx="' + r1(8.2 * K - SW / 2) + '" ry="' + r1(2.2 * K) + '" fill="#e9ecf9" stroke="' + LINE + '" stroke-width="' + SW + '"/>';
     // 하이라이트
     s += '<path d="M' + r1(-fr(30) * K * .72) + ' ' + r1(-14 * K) + ' Q' + r1(-fr(30) * K * .86) + ' ' + r1(-34 * K) + ' ' + r1(-fr(50) * K * .7) + ' ' + r1(-54 * K) + '" fill="none" stroke="#fff" stroke-width="' + r1(3.2 * K / 2) + '" stroke-linecap="round" opacity=".85"/>';
     s += '<path d="M' + r1(-F_NECK * K * .45) + ' ' + r1(-80 * K) + ' V' + r1(-128 * K) + '" stroke="#fff" stroke-width="' + r1(1.6 * K / 2 + 1) + '" stroke-linecap="round" opacity=".8"/>';
@@ -152,6 +155,20 @@
         ' L' + r1(sw / 2 + 2 * K) + ' ' + r1(ty - 2 * K) + ' L' + r1(sw / 2) + ' ' + r1(ty - 1 * K) + ' L' + r1(F_NECK * K - 1) + ' ' + r1(ty + 9 * K) + ' Z" fill="#f4f5fd" stroke="' + LINE + '" stroke-width="2.6" stroke-linejoin="round"/>' +
         '<path d="M' + r1(-sw / 2 + 2) + ' ' + r1(ty - 8 * K) + ' H' + r1(sw / 2 - 2) + '" stroke="#c9cdec" stroke-width="2"/></g>';
     }
+    return s + '</g>';
+  }
+  // v2.2(사용자 「메스플라스크 병 안으로 들어가야 하는데 밖에서 넣는 것처럼 보임」) — 목 앞 유리 덧그림.
+  //   장면이 피펫(손 rig) 그림 다음에 한 겹 더 그린다(피펫보다 앞): 목 유리 채움(cgNeck) + 양쪽 벽 선 + 하이라이트 + 표선 + 입구 앞쪽 테(아래 반원).
+  //   → 목 안에 든 피펫 끝이 유리 너머로 비쳐 보이고, 입구 테가 피펫 앞을 지나 "병 안으로 들어간" 것처럼 보인다. o = flask 와 같은 {x, y, s}, o.op(0~1)
+  function flaskFront(o) {
+    var K = flaskK(o), h0 = 120, p = profD(K, h0, FH, 0), pi = profD(K, h0, FH, 1.1), top = r1(-FH * K), rx = r1(8.2 * K - SW / 2), ry = r1(2.2 * K);
+    var my = r1(-F_MARK * K), nx = r1((F_NECK + .3) * K);
+    var s = '<g transform="translate(' + r1(o.x) + ' ' + r1(o.y) + ')" opacity="' + r1((o.op == null ? 1 : o.op) * 100) / 100 + '">';
+    s += '<path d="M' + pi.R.join(' L') + ' L' + pi.L.join(' L') + ' Z" fill="url(#cgNeck)"/>';
+    s += '<path d="M' + p.R.join(' L') + ' M' + p.L.join(' L') + '" fill="none" stroke="' + LINE + '" stroke-width="' + SW + '" stroke-linejoin="round"/>';
+    s += '<path d="M' + r1(-F_NECK * K * .45) + ' ' + r1(-h0 * K) + ' V' + r1(-128 * K) + '" stroke="#fff" stroke-width="' + r1(1.6 * K / 2 + 1) + '" stroke-linecap="round" opacity=".8"/>';
+    s += '<path d="M' + (-nx) + ' ' + my + ' H' + nx + '" stroke="' + INK + '" stroke-width="2.4"/>';
+    s += '<path d="M' + (-rx) + ' ' + top + ' Q0 ' + r1(+top + ry * 2) + ' ' + rx + ' ' + top + '" fill="none" stroke="' + LINE + '" stroke-width="' + SW + '" stroke-linecap="round"/>';
     return s + '</g>';
   }
   function hexRGB(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
@@ -394,7 +411,7 @@
 
   window.MG = window.MG || {};
   MG.glass = {
-    kmno4: kmno4, flask: flask, flaskLevelY: flaskLevelY, flaskMarkY: flaskMarkY, flaskTopY: flaskTopY, hOfVol: hOfVol,
+    kmno4: kmno4, flask: flask, flaskFront: flaskFront, flaskLevelY: flaskLevelY, flaskMarkY: flaskMarkY, flaskTopY: flaskTopY, hOfVol: hOfVol,
     beaker: beaker, pipette: pipette, pipY: pipY, PIP: PIP, KINDS: KINDS, filler: filler, wash: wash, WTIP: WTIP,
     rig: rig, RIG_TIP: RIG_TIP, JOINT: JOINT, lens: lens, chip: chip, bandY: bandY, aboveBand: aboveBand, put: put, esc: esc, INK: INK, LINE: LINE, DEFS: DEFS,
     cams: cams, portrait: portrait
