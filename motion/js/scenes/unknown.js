@@ -87,6 +87,7 @@
       if (S.stream > .01) f += '<path d="M' + r1(w[0]) + ' ' + r1(w[1]) + ' Q' + r1(w[0] - 4) + ' ' + r1(w[1] + 30) + ' ' + (FX - 2) + ' ' + r1(MOUTH + 40) + ' L' + (FX - 2) + ' ' + r1(lv) + '" fill="none" stroke="#8cc6ea" stroke-width="' + r1(6 * S.stream) + '" stroke-linecap="round"/>';
       if (S.dp >= 0) { var dy = w[1] + 8 + (lv - w[1] - 8) * S.dp; f += '<path d="M' + r1(w[0]) + ' ' + r1(dy - 12) + ' Q' + r1(w[0] + 6) + ' ' + r1(dy) + ' ' + r1(w[0]) + ' ' + r1(dy + 5) + ' Q' + r1(w[0] - 6) + ' ' + r1(dy) + ' ' + r1(w[0]) + ' ' + r1(dy - 12) + 'Z" fill="#8cc6ea" stroke="#5c9fcf" stroke-width="1.5"/>'; }
     }
+    if (S.stream > .01 || S.dp >= 0) f += G.flaskFront(frontO());   // v2.3 물도 입구 구멍 안으로 들어가 보이게
     G.put($('ukFlow'), f);
     G.put($('ukWb'), S.wb.show > .01 ? '<g opacity="' + r2(S.wb.show) + '">' + G.wash({ x: S.wb.x, y: S.wb.y, s: WS, rot: S.wb.rot, sq: S.wb.sq }) + '</g>' : '');
     var L = '';
@@ -97,9 +98,10 @@
     G.put($('ukPick'), pickSVG());
     var r = S.rg; r.kind = KIND; r.col = UNK; r.gcut = G.bandY(); rig.set(r);   // v2 F: 자막 띠 밑으로 내려간 눈금·숫자는 그리지 않음
     var tp = rig.tip(r);   // v2.2 피펫 끝이 목 안이면 목 앞 유리를 피펫 위에 덧그림
-    G.put($('ukFront'), r.show > .01 && !S.ang && S.stop < .01 && Math.abs(tp[0] - FX) < 30 && tp[1] > MOUTH - 4 ? G.flaskFront(FO) : '');
+    G.put($('ukFront'), r.show > .01 && !S.ang && S.stop < .01 && Math.abs(tp[0] - FX) < 30 && tp[1] > MOUTH - 4 ? G.flaskFront(frontO()) : '');
   }
 
+  function frontO() { return { x: FX, y: TY, s: FS, label: G.aboveBand(TY - 40) > .5 ? '미지' : '', sub: '10배 희석', vlab: G.aboveBand(TY - 10) > .5 }; }   // v2.3 앞 유리 + 이름표
   var A = {
     // v2.2(사용자 「병 위에서 넣어야 · 옆에서 이동시키면 병 목을 통과」) — 옆으로 옮길 때 끝이 낮으면 곧게 들어 → 입구 위 높이로 옆 이동 → 곧게 내림
     to: function (x, y, sec) {

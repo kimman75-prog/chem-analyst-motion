@@ -45,12 +45,13 @@
 
   // v2 F: 비커 가운데 높이가 자막 띠 밑으로 들어가면(세로 화면 등) 비커를 감춘다 — 눈금 숫자가 자막 밑에 비치지 않게
   function bk(svg, mid) { return '<g opacity="' + r2(G.aboveBand(TY - mid, 50)) + '">' + svg + '</g>'; }
+  function flO(i) { return { id: 'stF' + i, x: FX[i], y: TY, s: FS, vol: 0, vlab: G.aboveBand(TY - 10) > .5, label: G.aboveBand(TY - 40) > .5 ? PPM[i] + ' ppm' : '', sub: S.fv[i] > 0 ? '원액 ' + S.fv[i].toFixed(1) + ' mL' : '' }; }
   function benchSVG() {
     var s = '<rect x="-3000" y="' + TY + '" width="8000" height="900" fill="#e3e6f6"/><path d="M-3000 ' + TY + ' H5000" stroke="#c9cdec" stroke-width="3"/>';
     s += bk(G.beaker({ x: STK, y: TY, cap: 50, vol: S.stock, ppm: 1000 }), 60) + '<g opacity="' + r2(G.aboveBand(TY + 58)) + '">' + G.chip(STK, TY + 40, '원액 1,000 ppm', { size: 20 }) + '</g>';   // v2 F: 자막 띠에 닿으면 라벨을 감춘다
     s += bk(G.beaker({ x: WST, y: TY, cap: 250, vol: S.waste, col: G.kmno4(120) }), 95) + '<g opacity="' + r2(G.aboveBand(TY + 58)) + '">' + G.chip(WST, TY + 40, '폐액', { size: 20 }) + '</g>';
     FX.forEach(function (x, i) {
-      s += G.flask({ id: 'stF' + i, x: x, y: TY, s: FS, vol: 0, vlab: G.aboveBand(TY - 10) > .5, label: G.aboveBand(TY - 40) > .5 ? PPM[i] + ' ppm' : '', sub: S.fv[i] > 0 ? '원액 ' + S.fv[i].toFixed(1) + ' mL' : '' });
+      s += G.flask(flO(i));
       if (S.fv[i] > 0) s += '<ellipse cx="' + x + '" cy="' + (TY - 7) + '" rx="' + r1(16 + 12 * S.fv[i]) + '" ry="' + r1(3 + 1.4 * S.fv[i]) + '" fill="' + STOCK.d + '" opacity=".9"/>';
     });
     return s;
@@ -98,7 +99,7 @@
     var r = S.rg; r.kind = KIND; r.col = STOCK; r.gcut = G.bandY();   // v2 F: 자막 띠 밑으로 내려간 눈금·숫자는 그리지 않음
     rig.set(r);
     var fr = '', tp = rig.tip(r);
-    FX.forEach(function (x) { if (r.show > .01 && Math.abs(tp[0] - x) < 30 && tp[1] > G.flaskTopY({ x: x, y: TY, s: FS }) - 4) fr += G.flaskFront({ x: x, y: TY, s: FS }); });
+    FX.forEach(function (x, i) { if (r.show > .01 && Math.abs(tp[0] - x) < 30 && tp[1] > G.flaskTopY({ x: x, y: TY, s: FS }) - 4) fr += G.flaskFront(flO(i)); });
     G.put($('stFront'), fr);
   }
 
@@ -313,7 +314,7 @@
     CAMS['f' + i] = [x - 230, 290, x + 230, 850];       // 플라스크 전체 + 피펫 아랫부분(손은 위로 벗어남)
     CAMS['z' + i] = [x - 190, -40, x + 360, 540];        // 눈금 확대경 + 피펫 끝(목 안)
     PORT['f' + i] = [x - 120, 300, x + 120, 845];
-    PORT['z' + i] = [x - 60, 0, x + 330, 420];
+    PORT['z' + i] = [x - 60, 0, x + 330, 510];
   });
 
   MG.scene({

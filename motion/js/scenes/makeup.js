@@ -59,6 +59,7 @@
       if (S.stream > .01) w += '<path d="M' + r1(t[0]) + ' ' + r1(t[1]) + ' Q' + r1(t[0] - 4) + ' ' + r1(t[1] + 30) + ' ' + r1(FX[i0] - 2) + ' ' + r1(MOUTH + 40) + ' L' + r1(FX[i0] - 2) + ' ' + r1(lv) + '" fill="none" stroke="#8cc6ea" stroke-width="' + r1(7 * S.stream) + '" stroke-linecap="round" opacity=".9"/>';
       if (S.dp >= 0) { var dy = t[1] + 8 + (lv - t[1] - 8) * S.dp; w += '<path d="M' + r1(t[0]) + ' ' + r1(dy - 13) + ' Q' + r1(t[0] + 7) + ' ' + r1(dy) + ' ' + r1(t[0]) + ' ' + r1(dy + 6) + ' Q' + r1(t[0] - 7) + ' ' + r1(dy) + ' ' + r1(t[0]) + ' ' + r1(dy - 13) + 'Z" fill="#8cc6ea" stroke="#5c9fcf" stroke-width="1.5"/>'; }
     }
+    if (w) w += G.flaskFront({ x: FX[S.at], y: TY, s: FS, label: G.aboveBand(TY - 40) > .5 ? PPM[S.at] + ' ppm' : '', sub: '원액 ' + ML[S.at].toFixed(1) + ' mL', vlab: G.aboveBand(TY - 10) > .5 });   // v2.3 물도 입구 구멍 안으로 들어가 보이게
     G.put($('mkWater'), w);
     G.put($('mkWb'), S.wb.show > .01 ? '<g opacity="' + r2(S.wb.show) + '">' + G.wash({ x: S.wb.x, y: S.wb.y, s: WS, rot: S.wb.rot, sq: S.wb.sq }) +
       (S.wb.sq > .05 ? '<g fill="none" stroke="#4f57a8" stroke-width="4" stroke-linecap="round" opacity="' + r2(S.wb.sq) + '" transform="translate(' + r1(S.wb.x) + ' ' + r1(S.wb.y - 120) + ') rotate(' + S.wb.rot + ')"><path d="M-112 0 H-86 M-94 -8 L-86 0 L-94 8"/><path d="M112 0 H86 M94 -8 L86 0 L94 8"/></g>' : '') + '</g>' : '');

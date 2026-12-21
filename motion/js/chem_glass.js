@@ -73,10 +73,12 @@
   // ───────────────────────────── 100 mL 메스플라스크(실물 mm: 높이 170, 몸통 지름 64, 목 안지름 11, 표선 140 mm)
   var FH = 170, F_MARK = 140, F_NECK = 6.5, F_LIP0 = 165;
   function fr(h) {   // 높이 h(mm, 바닥 0)의 바깥 반지름(mm)
-    if (h >= F_LIP0) return 8.2;
+    // v2.3(사용자 「병이 중간이 휘었음」) — 높이 34 에서 아래·위 곡선의 폭이 달라(32 ↔ 32.65) 턱이 졌다. 폭·기울기가 이어지게 하고, 어깨 → 목 · 목 → 입구도 매끈하게
     if (h < 34) return 32 * Math.sqrt(Math.max(0, 1 - Math.pow((34 - h) / 48, 2)));
-    var rb = 32 * Math.sqrt(Math.max(0, 1 - Math.pow((h - 34) / 37, 2)));
-    return Math.sqrt(rb * rb + F_NECK * F_NECK);
+    var t = Math.min(1, (h - 34) / 48), g = Math.pow(1 - t * t, 1.75);          // t = 1(높이 82)에서 목으로 기울기 0 으로 이어짐
+    var r = F_NECK + (32 - F_NECK) * g;
+    var u = Math.max(0, Math.min(1, (h - (F_LIP0 - 5)) / 6));                    // 입구 벌어짐
+    return r + (8.2 - F_NECK) * u * u * (3 - 2 * u);
   }
   // 부피표: 안쪽 반지름(바깥 −1.1 mm)으로 적분해 표선에서 100 mL 가 되게 맞춘다 → vol(mL) ↔ 높이(mm)
   var VT = (function () {
@@ -93,7 +95,7 @@
   function flaskK(o) { return 2 * (o.s || 1); }
   function profD(K, h0, h1, inset) {   // 윤곽(오른쪽 아래→위, 왼쪽 위→아래) — 단위 = 로컬(바닥 가운데 0,0, 위가 −)
     var R = [], L = [], h;
-    for (h = h0; h <= h1 + .001; h += (h > 60 ? 4 : 2)) {
+    for (h = h0; h <= h1 + .001; h += (h > 84 && h < 156 ? 4 : 1)) {
       var r = Math.max(.6, fr(Math.min(h, h1)) - inset);
       R.push(r1(r * K) + ' ' + r1(-Math.min(h, h1) * K)); L.unshift(r1(-r * K) + ' ' + r1(-Math.min(h, h1) * K));
     }
@@ -116,6 +118,17 @@
   function flaskMarkY(o) { return flaskY0(o) - F_MARK * flaskK(o); }
   function flaskTopY(o) { return flaskY0(o) - FH * flaskK(o); }
 
+  function flaskLabel(o, K) {   // 「100 mL」 글자 + 이름표(flask · flaskFront 공용)
+    var s = '';
+    if (o.vlab !== false) s += '<text x="' + r1(-fr(30) * K * .02) + '" y="' + r1(-10 * K) + '" text-anchor="middle" style="font-size:' + r1(5.2 * K) + 'px;font-weight:700;fill:#6e76c8">100 mL</text>';   // o.vlab === false(v2 F 추가) → 「100 mL」 글자 생략
+    if (o.label) {
+      var ly = -38 * K;
+      s += '<rect x="' + r1(-19 * K) + '" y="' + r1(ly - 8 * K) + '" width="' + r1(38 * K) + '" height="' + r1((o.sub ? 17 : 12) * K) + '" rx="' + r1(3 * K) + '" fill="#ffffff" fill-opacity=".94" stroke="#c9cdec" stroke-width="2"/>';
+      s += '<text x="0" y="' + r1(ly + 1.6 * K) + '" text-anchor="middle" style="font-size:' + r1(7.4 * K) + 'px;font-weight:800;fill:' + INK + '">' + esc(o.label) + '</text>';
+      if (o.sub) s += '<text x="0" y="' + r1(ly + 7.4 * K) + '" text-anchor="middle" style="font-size:' + r1(4.2 * K) + 'px;font-weight:700;fill:#666a85">' + esc(o.sub) + '</text>';
+    }
+    return s;
+  }
   function flask(o) {
     var K = flaskK(o), id = o.id || 'f', c = kmno4(o.ppm || 0), hL = hOfVol(o.vol || 0), st = Math.max(0, Math.min(1, o.strat || 0));
     var s = '<g transform="translate(' + r1(o.x) + ' ' + r1(o.y) + ')">';
@@ -139,13 +152,7 @@
     var my = r1(-F_MARK * K), nx = r1((F_NECK + .3) * K);
     if (o.ring) s += '<rect x="' + r1(-nx - 14) + '" y="' + r1(my - 9) + '" width="' + r1(2 * nx + 28) + '" height="18" rx="9" fill="#ffd84d" opacity="' + r1(o.ring * .55) + '"/>';
     s += '<path d="M' + (-nx) + ' ' + my + ' H' + nx + '" stroke="' + INK + '" stroke-width="2.4"/>';
-    if (o.vlab !== false) s += '<text x="' + r1(-fr(30) * K * .02) + '" y="' + r1(-10 * K) + '" text-anchor="middle" style="font-size:' + r1(5.2 * K) + 'px;font-weight:700;fill:#6e76c8">100 mL</text>';   // o.vlab === false(v2 F 추가) → 「100 mL」 글자 생략
-    if (o.label) {
-      var ly = -38 * K;
-      s += '<rect x="' + r1(-19 * K) + '" y="' + r1(ly - 8 * K) + '" width="' + r1(38 * K) + '" height="' + r1((o.sub ? 17 : 12) * K) + '" rx="' + r1(3 * K) + '" fill="#ffffff" fill-opacity=".94" stroke="#c9cdec" stroke-width="2"/>';
-      s += '<text x="0" y="' + r1(ly + 1.6 * K) + '" text-anchor="middle" style="font-size:' + r1(7.4 * K) + 'px;font-weight:800;fill:' + INK + '">' + esc(o.label) + '</text>';
-      if (o.sub) s += '<text x="0" y="' + r1(ly + 7.4 * K) + '" text-anchor="middle" style="font-size:' + r1(4.2 * K) + 'px;font-weight:700;fill:#666a85">' + esc(o.sub) + '</text>';
-    }
+    s += flaskLabel(o, K);
     // 마개(흰 플라스틱, 들림 lift)
     var sp = o.stopper == null ? 0 : o.stopper;
     if (sp > .01) {
@@ -169,6 +176,7 @@
     s += '<path d="M' + r1(-F_NECK * K * .45) + ' ' + r1(-h0 * K) + ' V' + r1(-128 * K) + '" stroke="#fff" stroke-width="' + r1(1.6 * K / 2 + 1) + '" stroke-linecap="round" opacity=".8"/>';
     s += '<path d="M' + (-nx) + ' ' + my + ' H' + nx + '" stroke="' + INK + '" stroke-width="2.4"/>';
     s += '<path d="M' + (-rx) + ' ' + top + ' Q0 ' + r1(+top + ry * 2) + ' ' + rx + ' ' + top + '" fill="none" stroke="' + LINE + '" stroke-width="' + SW + '" stroke-linecap="round"/>';
+    if (o.label) s += flaskLabel(o, K);   // v2.3 이름표를 물줄기·원액 줄기 앞에 — 줄기가 병 안을 흐르는 것처럼
     return s + '</g>';
   }
   function hexRGB(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
