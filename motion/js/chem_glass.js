@@ -15,6 +15,7 @@
  *  MG.glass.PIP                   피펫 치수 {G0 0눈금 y, GL 눈금 길이, L 전체 길이(끝 y), W 바깥 반폭}
  *  MG.glass.filler(o)             필러(코드 그림 — 손 없이 놓인 것). o = {x, y(고무구 가운데), s}
  *  MG.glass.wash(o)               세척병(정제수). o = {x, y(바닥), s, sq(짜기 0~1), rot(도)} · MG.glass.WTIP = 노즐 끝(로컬 좌표, s=1)
+ *  MG.glass.pourBeaker(o)         (v2.4) 기울여 붓는 정제수 비커 500 mL · neckDrops(o,k,col) 병목에 묻은 원액 · volOfH(h) 높이 → 부피
  *  MG.glass.rig(id)               손(pf_s/e/d 그림)+필러+피펫 한 덩어리. 돌려주는 값 {svg, set(st), tip(st)}
  *                                   st = {x, y(고무구 가운데), rot, show(0~1), pose:'s'|'e'|'d', kind, ly(피펫 액면 y), col, tag:''|'A'|'S'|'E'}
  *                                   피펫 끝 = 로컬 (0, RIG_TIP). rig.tip(st) → 세계 [x, y]
@@ -204,6 +205,52 @@
     return s + '</g>';
   }
 
+  // ───────────────────────────── v2.4 붓는 비커(정제수 500 mL: 지름 86, 높이 120 mm) — 사용자 「세척병으로 처음부터 넣지 않음 · 비커로 붓고 병목부터 세척병」
+  //   기울여도 물 윗면은 늘 수평. o = {sx, sy(주둥이 끝 세계 좌표), k(기울임 0~1 — 1 이면 물이 주둥이에 딱 닿는 각도), vol(mL), s}
+  function pbDim(s) { var K = 2 * (s || .85), R = 43 * K, H = 120 * K; return { K: K, R: R, H: H, w: 2 * R - 6, q: Math.PI * 41.8 * 41.8 * 120 / 1000 }; }
+  function pourDeg(vol, s) {   // 물이 주둥이(왼쪽 위)에 닿는 기울기(도)
+    var d = pbDim(s), f = Math.max(.02, Math.min(.98, vol / d.q)), t = (1 - f) * 2 * d.H / d.w;
+    if (d.w * t > d.H) t = d.H / (2 * d.w * f);
+    return Math.atan(t) * 180 / Math.PI;
+  }
+  function pourBeaker(o) {
+    var d = pbDim(o.s), R = d.R, H = d.H, K = d.K, deg = -(o.k || 0) * pourDeg(o.vol, o.s), a = deg * Math.PI / 180, sn = Math.sin(a), cs = Math.cos(a);
+    var lx = -R - 6, ly = -H - 4, X = o.sx - (lx * cs - ly * sn), Y = o.sy - (lx * sn + ly * cs);
+    var box = [[-R + 3, -H], [R - 3, -H], [R - 3, -3], [-R + 3, -3]], wy = function (p) { return p[0] * sn + p[1] * cs; };
+    function cut(c) {   // 세계 높이 c 아래쪽만 남긴 물 모양
+      var out = [];
+      box.forEach(function (p, i) {
+        var q = box[(i + 1) % 4], u = wy(p), v = wy(q);
+        if (u >= c) out.push(p);
+        if ((u >= c) !== (v >= c)) { var t = (c - u) / (v - u); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+      });
+      return out;
+    }
+    function area(P) { var s = 0; P.forEach(function (p, i) { var q = P[(i + 1) % P.length]; s += p[0] * q[1] - q[0] * p[1]; }); return Math.abs(s) / 2; }
+    var ys = box.map(wy), lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), want = d.w * (H - 3) * Math.max(0, Math.min(1, o.vol / d.q)), n = 0;
+    while (n++ < 18) { var m = (lo + hi) / 2; if (area(cut(m)) > want) lo = m; else hi = m; }
+    var W = cut((lo + hi) / 2), c = kmno4(0), s = '<g transform="translate(' + r1(X) + ' ' + r1(Y) + ') rotate(' + r1(deg) + ')">';
+    if (W.length > 2) s += '<path d="M' + W.map(function (p) { return r1(p[0]) + ' ' + r1(p[1]); }).join(' L') + ' Z" fill="#cfe6f5" stroke="#8cc6ea" stroke-width="2" stroke-linejoin="round"/>';
+    s += '<path d="M' + r1(lx) + ' ' + r1(ly) + ' Q' + r1(-R) + ' ' + r1(-H) + ' ' + r1(-R) + ' ' + r1(-H + 8) + ' L' + r1(-R) + ' -10 Q' + r1(-R) + ' 0 ' + r1(-R + 10) + ' 0 L' + r1(R - 10) + ' 0 Q' + r1(R) + ' 0 ' + r1(R) + ' -10 L' + r1(R) + ' ' + r1(-H) + '" fill="url(#cgGlass)" stroke="' + LINE + '" stroke-width="' + SW + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    s += '<path d="M' + r1(-R + 10) + ' ' + r1(-H * .82) + ' V' + r1(-H * .3) + '" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/>';
+    [100, 200, 300, 400].forEach(function (v) { var gy = -v / d.q * H; s += '<path d="M' + r1(R * .5) + ' ' + r1(gy) + ' H' + r1(R * .8) + '" stroke="' + LINE + '" stroke-width="2"/>'; });
+    s += '<rect x="-46" y="' + r1(-H * .36) + '" width="80" height="34" rx="9" fill="#fff" stroke="#c9cdec" stroke-width="2"/><text x="-6" y="' + r1(-H * .36 + 24) + '" text-anchor="middle" style="font-size:20px;font-weight:800;fill:' + INK + '">정제수</text>';
+    s += '<text x="' + r1(-R + 12) + '" y="-12" style="font-size:13px;font-weight:700;fill:#7a83c4">500 mL</text>';
+    return s + '</g>';
+  }
+  /** 부피(mL) ← 높이(mm). 병목 바로 아래 = volOfH(74) */
+  function volOfH(h) { var i = Math.floor(h * 2); return VT[i] + (VT[i + 1] - VT[i]) * (h * 2 - i); }
+  /** 병목 안쪽 벽에 묻은 원액 방울(k 1 = 묻어 있음 → 0 = 다 씻겨 내려감). flask 와 같은 {x, y, s} */
+  function neckDrops(o, k, col) {
+    if (k < .01) return '';
+    var K = flaskK(o), xi = (F_NECK - 1.9) * K, s = '<g transform="translate(' + r1(o.x) + ' ' + r1(o.y) + ')" fill="' + (col || kmno4(1000)).d + '" opacity="' + r1(Math.min(1, k * 1.4) * 10) / 10 + '">';
+    [[-1, 152, 5], [-1, 131, 7], [-1, 113, 4], [1, 123, 4.5], [1, 98, 4], [-1, 94, 5]].forEach(function (d) {
+      var h = d[1] - (1 - k) * 34, l = d[2] * K * (1 + (1 - k)) / 2;
+      s += '<path d="M' + r1(d[0] * xi) + ' ' + r1(-h * K - l) + ' q' + r1(1.5 * K) + ' ' + r1(l * 1.5) + ' 0 ' + r1(l * 1.8) + ' q' + r1(-1.5 * K) + ' ' + r1(-l * .3) + ' 0 ' + r1(-l * 1.8) + ' Z"/>';
+    });
+    return s + '</g>';
+  }
+
   // ───────────────────────────── 피펫(단위 = 세계 단위, 위 끝 0 · 아래로 +). 손 그림 배율에 맞춘 고정 치수
   var PIP = { G0: 70, GL: 300, L: 455, W: 5.5, TIP: 1.5, T0: 410 };   // T0 = 끝이 가늘어지기 시작
   var KINDS = {
@@ -387,9 +434,11 @@
     s += '<path d="M' + (-tw) + ' ' + (-r - 6) + ' V' + (r + 6) + ' M' + tw + ' ' + (-r - 6) + ' V' + (r + 6) + '" stroke="' + LINE + '" stroke-width="6"/>';
     // 눈 + 시선(눈이 수평이면 초록 실선, 아니면 빨간 점선)
     if (o.eye != null) {
-      var ex = -r + 30, ey = Math.max(-r * .5, Math.min(r * .5, my + eye * 70)), good = Math.abs(eye) < .12, col = good ? '#2c7a5b' : '#c0505a';
-      s += '<path d="M' + (ex + 20) + ' ' + r1(ey) + ' L' + (tw + 30) + ' ' + r1(my + (my - ey) * ((tw + 30 - ex - 20) / Math.max(1, tw - ex - 20)) * 0) + '" stroke="' + col + '" stroke-width="2.6" stroke-dasharray="' + (good ? '0' : '7 6') + '"/>';
-      s += '<g transform="translate(' + ex + ' ' + r1(ey) + ') rotate(' + r1(Math.atan2(my - ey, tw + 10) * 180 / Math.PI) + ')"><path d="M-20 0 Q0 -15 20 0 Q0 15 -20 0 Z" fill="#fff" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/><circle cx="6" r="7" fill="#4f57a8"/><circle cx="8" r="3" fill="#1a1a1a"/></g>';
+      // v2.4 보는 높이: 플라스크 = 늘 표선(0) · 피펫 = 액면(창 밖이면 창 안 끝으로) — 액면이 창 밖일 때 시선이 비스듬해지던 것 수정
+      var tg = o.mode === 'flask' ? 0 : Math.max(-r * .5, Math.min(r * .5, my));
+      var ex = -r + 30, ey = Math.max(-r * .7, Math.min(r * .7, tg + eye * 70)), good = Math.abs(eye) < .12, col = good ? '#2c7a5b' : '#c0505a';
+      s += '<path d="M' + (ex + 20) + ' ' + r1(ey) + ' L' + (tw + 30) + ' ' + r1(tg) + '" stroke="' + col + '" stroke-width="2.6" stroke-dasharray="' + (good ? '0' : '7 6') + '"/>';
+      s += '<g transform="translate(' + ex + ' ' + r1(ey) + ') rotate(' + r1(Math.atan2(tg - ey, tw + 10) * 180 / Math.PI) + ')"><path d="M-20 0 Q0 -15 20 0 Q0 15 -20 0 Z" fill="#fff" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/><circle cx="6" r="7" fill="#4f57a8"/><circle cx="8" r="3" fill="#1a1a1a"/></g>';
     }
     s += '</g>';
     if (o.title) s += '<text y="' + (-r - 18) + '" text-anchor="middle" style="font-size:22px;font-weight:800;fill:#4f57a8;paint-order:stroke;stroke:#fff;stroke-width:6px;stroke-linejoin:round">' + esc(o.title) + '</text>';
@@ -419,7 +468,7 @@
 
   window.MG = window.MG || {};
   MG.glass = {
-    kmno4: kmno4, flask: flask, flaskFront: flaskFront, flaskLevelY: flaskLevelY, flaskMarkY: flaskMarkY, flaskTopY: flaskTopY, hOfVol: hOfVol,
+    kmno4: kmno4, flask: flask, flaskFront: flaskFront, pourBeaker: pourBeaker, neckDrops: neckDrops, volOfH: volOfH, flaskLevelY: flaskLevelY, flaskMarkY: flaskMarkY, flaskTopY: flaskTopY, hOfVol: hOfVol,
     beaker: beaker, pipette: pipette, pipY: pipY, PIP: PIP, KINDS: KINDS, filler: filler, wash: wash, WTIP: WTIP,
     rig: rig, RIG_TIP: RIG_TIP, JOINT: JOINT, lens: lens, chip: chip, bandY: bandY, aboveBand: aboveBand, put: put, esc: esc, INK: INK, LINE: LINE, DEFS: DEFS,
     cams: cams, portrait: portrait
