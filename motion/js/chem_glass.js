@@ -64,7 +64,9 @@
 
   function chip(x, y, text, o) {
     o = o || {};
-    var fs = o.size || 20, w = Math.max(fs * 1.6, String(text).length * fs * .62 + fs * 1.1), h = fs * 1.7;
+    var fs = o.size || 20, tw = 0, h = fs * 1.7, w;
+    String(text).split('').forEach(function (ch) { tw += ch === ' ' ? .28 : ch.charCodeAt(0) > 0x2e7f ? .94 : .6; });   // v2.7 한글은 넓게(글자가 상자 밖으로 나오지 않게)
+    w = Math.max(fs * 1.6, tw * fs + fs * 1.1);
     var ax = o.anchor === 'start' ? x : o.anchor === 'end' ? x - w : x - w / 2;
     return '<g class="cg-chip"><rect x="' + r1(ax) + '" y="' + r1(y - h / 2) + '" width="' + r1(w) + '" height="' + r1(h) + '" rx="' + r1(h * .32) + '" fill="' + (o.fill || '#ffffff') + '" stroke="' + (o.stroke || '#c9cdec') + '" stroke-width="2"/>' +
       '<text x="' + r1(ax + w / 2) + '" y="' + r1(y + fs * .36) + '" text-anchor="middle" style="font-size:' + fs + 'px;font-weight:800;fill:' + (o.ink || INK) + '">' + esc(text) + '</text></g>';
@@ -124,11 +126,40 @@
     if (o.vlab !== false) s += '<text x="' + r1(-fr(30) * K * .02) + '" y="' + r1(-10 * K) + '" text-anchor="middle" style="font-size:' + r1(5.2 * K) + 'px;font-weight:700;fill:#6e76c8">100 mL</text>';   // o.vlab === false(v2 F 추가) → 「100 mL」 글자 생략
     if (o.label) {
       var ly = -38 * K;
-      s += '<rect x="' + r1(-19 * K) + '" y="' + r1(ly - 8 * K) + '" width="' + r1(38 * K) + '" height="' + r1((o.sub ? 17 : 12) * K) + '" rx="' + r1(3 * K) + '" fill="#ffffff" fill-opacity=".94" stroke="#c9cdec" stroke-width="2"/>';
+      s += '<rect x="' + r1(-19 * K) + '" y="' + r1(ly - 8 * K) + '" width="' + r1(38 * K) + '" height="' + r1((o.sub ? 18.6 : 12) * K) + '" rx="' + r1(3 * K) + '" fill="#ffffff" fill-opacity=".94" stroke="#c9cdec" stroke-width="2"/>';
       s += '<text x="0" y="' + r1(ly + 1.6 * K) + '" text-anchor="middle" style="font-size:' + r1(7.4 * K) + 'px;font-weight:800;fill:' + INK + '">' + esc(o.label) + '</text>';
-      if (o.sub) s += '<text x="0" y="' + r1(ly + 7.4 * K) + '" text-anchor="middle" style="font-size:' + r1(4.2 * K) + 'px;font-weight:700;fill:#666a85">' + esc(o.sub) + '</text>';
+      if (o.sub) s += '<text x="0" y="' + r1(ly + 7.8 * K) + '" text-anchor="middle" style="font-size:' + r1(5.3 * K) + 'px;font-weight:700;fill:#565a78">' + esc(o.sub) + '</text>';
     }
     return s;
+  }
+  // v2.6 기울인 그릇의 액 — 윗면은 늘 수평(뒤집으면 마개까지 액이 차고 빈 곳은 위로 간다)
+  function keepLow(P, a, c) {   // 세계 높이 c 아래쪽만 남긴 다각형
+    var sn = Math.sin(a), cs = Math.cos(a), out = [];
+    P.forEach(function (p, i) {
+      var q = P[(i + 1) % P.length], u = p[0] * sn + p[1] * cs, v = q[0] * sn + q[1] * cs;
+      if (u >= c) out.push(p);
+      if ((u >= c) !== (v >= c)) { var t = (c - u) / (v - u); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+    });
+    return out;
+  }
+  function polyD(P) { return P.length > 2 ? 'M' + P.map(function (p) { return r1(p[0]) + ' ' + r1(p[1]); }).join(' L') + ' Z' : ''; }
+  var TS = null;
+  function flaskTiltD(K, deg, vol) {
+    var h, x, r, a = deg * Math.PI / 180, sn = Math.sin(a), cs = Math.cos(a);
+    if (!TS) { TS = { p: [], w: 0, in: [] }; for (h = 1; h < FH; h += 2) { r = fr(h) - 1.3; for (x = -r + 1; x <= r; x += 2) { TS.p.push([x, -h]); TS.w += Math.abs(x); } }
+      var R = [], L = []; for (h = .8; h <= FH - 1; h += (h > 84 && h < 156 ? 4 : 1)) { r = fr(h) - 1.3; R.push([r, -h]); L.unshift([-r, -h]); } TS.in = R.concat(L); }
+    var a1 = TS.p.map(function (p) { return [p[0] * sn + p[1] * cs, Math.abs(p[0])]; }).sort(function (m, n) { return n[0] - m[0]; });
+    var want = Math.min(1, vol / VT[VT.length - 1]) * TS.w, s = 0, i = 0;
+    while (i < a1.length - 1 && s < want) s += a1[i++][1];
+    return polyD(keepLow(TS.in, a, a1[i][0]).map(function (p) { return [p[0] * K, p[1] * K]; }));
+  }
+  /** 볼록한 그릇(다각형 P) 안에 f(0~1)만큼 찬 액 — deg 만큼 기울였을 때의 모양 */
+  function tiltPoly(P, deg, f) {
+    var a = deg * Math.PI / 180, area = function (Q) { var s = 0; Q.forEach(function (p, i) { var q = Q[(i + 1) % Q.length]; s += p[0] * q[1] - q[0] * p[1]; }); return Math.abs(s) / 2; };
+    if (f < .01) return '';
+    var ys = P.map(function (p) { return p[0] * Math.sin(a) + p[1] * Math.cos(a); }), lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), want = area(P) * Math.min(1, f);
+    for (var n = 0; n < 16; n++) { var m = (lo + hi) / 2; if (area(keepLow(P, a, m)) > want) lo = m; else hi = m; }
+    return polyD(keepLow(P, a, (lo + hi) / 2));
   }
   function flask(o) {
     var K = flaskK(o), id = o.id || 'f', c = kmno4(o.ppm || 0), hL = hOfVol(o.vol || 0), st = Math.max(0, Math.min(1, o.strat || 0));
@@ -141,7 +172,9 @@
         s += '<defs><linearGradient id="' + id + 'G" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + hex(mix(hexRGB(c.l), hexRGB(w.l), st * .9)) + '"/><stop offset="' + r1(.55 - .25 * st) + '" stop-color="' + c.l + '"/><stop offset="1" stop-color="' + dk.d + '"/></linearGradient></defs>';
         fill = 'url(#' + id + 'G)';
       }
-      s += '<path d="' + liquidD(K, hL, hL > 70 ? 1.6 : 1) + '" fill="' + fill + '" opacity=".93"/>';
+      s += '<path d="' + (o.tilt ? flaskTiltD(K, o.tilt, o.vol) : liquidD(K, hL, hL > 70 ? 1.6 : 1)) + '" fill="' + fill + '" opacity=".93"/>';
+      var ab = o.tilt ? Math.max(0, Math.min(1, (Math.abs(o.tilt) - 100) / 60)) : 0;   // v2.9 거꾸로 서면 목의 공기가 바닥(위)으로 올라간 방울
+      if (ab > .01 && hL > 120) s += '<ellipse cx="0" cy="' + r1(-7 * K) + '" rx="' + r1(fr(7) * K * .62) + '" ry="' + r1(4.2 * K) + '" fill="#ffffff" opacity="' + r1(.85 * ab) + '"/>';
     }
     s += '<path d="' + flaskOutline(K) + '" fill="url(#cgGlass)" stroke="' + LINE + '" stroke-width="' + SW + '" stroke-linejoin="round"/>';
     // v2.2 입구를 둥근 구멍(타원 테)으로 — 윤곽의 윗변 직선을 덮는다. 앞쪽 테(아래 반원)는 피펫이 들어갈 때 flaskFront 가 피펫 앞에 다시 그린다
@@ -162,6 +195,25 @@
         ' Q' + r1(-sw / 2 - 2 * K) + ' ' + r1(ty - 14 * K) + ' ' + r1(-sw / 2) + ' ' + r1(ty - 14 * K) + ' L' + r1(sw / 2) + ' ' + r1(ty - 14 * K) + ' Q' + r1(sw / 2 + 2 * K) + ' ' + r1(ty - 14 * K) + ' ' + r1(sw / 2 + 2 * K) + ' ' + r1(ty - 12 * K) +
         ' L' + r1(sw / 2 + 2 * K) + ' ' + r1(ty - 2 * K) + ' L' + r1(sw / 2) + ' ' + r1(ty - 1 * K) + ' L' + r1(F_NECK * K - 1) + ' ' + r1(ty + 9 * K) + ' Z" fill="#f4f5fd" stroke="' + LINE + '" stroke-width="2.6" stroke-linejoin="round"/>' +
         '<path d="M' + r1(-sw / 2 + 2) + ' ' + r1(ty - 8 * K) + ' H' + r1(sw / 2 - 2) + '" stroke="#c9cdec" stroke-width="2"/></g>';
+      if (o.press > .01 && o.tilt) {   // v2.9 뒤집을 때 몸통을 감싸 쥔 손(손바닥 + 네 손가락) — 손끝만 떠 보였다
+        var hr = fr(40) * K, hs = '<g opacity="' + r1(o.press * Math.min(1, Math.abs(o.tilt) / 20)) + '">';
+        hs += '<ellipse cx="' + r1(hr * .98) + '" cy="' + r1(-19 * K) + '" rx="' + r1(11 * K) + '" ry="' + r1(21 * K) + '" fill="#f9cfae" stroke="#b9764c" stroke-width="2.6"/>';
+        [-7, -14.5, -22, -29.5].forEach(function (yy, j) {   // v2.9 바닥 쪽을 쥔다 — 이름표를 가리지 않게
+          var x0 = -hr * (.18 + .08 * (j % 2)), x1 = hr * 1.02;
+          hs += '<rect x="' + r1(x0) + '" y="' + r1(yy * K - 3.6 * K) + '" width="' + r1(x1 - x0) + '" height="' + r1(7.2 * K) + '" rx="' + r1(3.6 * K) + '" fill="#f9cfae" stroke="#b9764c" stroke-width="2.2"/>';
+        });
+        s += hs + '</g>';
+      }
+      if (o.press > .01 && o.tilt) {   // v2.9 마개 쪽을 누르는 다른 손(주먹) — 손끝만 떠 보였다
+        var fy = ty - 14.5 * K;
+        s += '<g opacity="' + r1(o.press * Math.min(1, Math.abs(o.tilt) / 20)) + '"><path d="M' + r1(-15 * K) + ' ' + r1(fy - 6 * K) + ' Q' + r1(-17 * K) + ' ' + r1(fy - 26 * K) + ' 0 ' + r1(fy - 27 * K) + ' Q' + r1(17 * K) + ' ' + r1(fy - 26 * K) + ' ' + r1(15 * K) + ' ' + r1(fy - 6 * K) + ' Q' + r1(10 * K) + ' ' + r1(fy - 1 * K) + ' ' + r1(6 * K) + ' ' + r1(fy - 3 * K) + ' L' + r1(-6 * K) + ' ' + r1(fy - 3 * K) + ' Q' + r1(-10 * K) + ' ' + r1(fy - 1 * K) + ' ' + r1(-15 * K) + ' ' + r1(fy - 6 * K) + ' Z" fill="#f9cfae" stroke="#b9764c" stroke-width="2.6" stroke-linejoin="round"/>' +
+          '<path d="M' + r1(-8 * K) + ' ' + r1(fy - 14 * K) + ' Q' + r1(-4 * K) + ' ' + r1(fy - 10 * K) + ' 0 ' + r1(fy - 14 * K) + ' M0 ' + r1(fy - 14 * K) + ' Q' + r1(4 * K) + ' ' + r1(fy - 10 * K) + ' ' + r1(8 * K) + ' ' + r1(fy - 14 * K) + '" fill="none" stroke="#b9764c" stroke-width="2" stroke-linecap="round"/></g>';
+      }
+      if (o.press > .01) {   // v2.7 마개를 누르는 손가락(병과 함께 돈다)
+        var ft = ty - 14.5 * K, fw = 5.4 * K;
+        s += '<g opacity="' + r1(o.press) + '"><path d="M' + r1(-fw) + ' ' + r1(ft - 17 * K) + ' V' + r1(ft - fw) + ' Q' + r1(-fw) + ' ' + r1(ft) + ' 0 ' + r1(ft) + ' Q' + r1(fw) + ' ' + r1(ft) + ' ' + r1(fw) + ' ' + r1(ft - fw) + ' V' + r1(ft - 17 * K) + ' Q0 ' + r1(ft - 20 * K) + ' ' + r1(-fw) + ' ' + r1(ft - 17 * K) + ' Z" fill="#f9cfae" stroke="#b9764c" stroke-width="2.6" stroke-linejoin="round"/>' +
+          '<path d="M' + r1(-fw * .5) + ' ' + r1(ft - 8 * K) + ' Q0 ' + r1(ft - 9.4 * K) + ' ' + r1(fw * .5) + ' ' + r1(ft - 8 * K) + '" fill="none" stroke="#b9764c" stroke-width="2" stroke-linecap="round"/></g>';
+      }
     }
     return s + '</g>';
   }
@@ -191,13 +243,14 @@
     s += '<ellipse cx="0" cy="4" rx="' + r1(R * 1.02) + '" ry="' + r1(3 * K) + '" fill="#3d4280" opacity=".08"/>';
     if (hL > 1) s += '<path d="M' + r1(-R + 3) + ' ' + r1(-hL) + ' Q0 ' + r1(-hL + 4) + ' ' + r1(R - 3) + ' ' + r1(-hL) + ' L' + r1(R - 3) + ' -8 Q' + r1(R - 3) + ' -3 ' + r1(R - 8) + ' -3 L' + r1(-R + 8) + ' -3 Q' + r1(-R + 3) + ' -3 ' + r1(-R + 3) + ' -8 Z" fill="' + c.l + '" opacity=".92"/>';
     s += '<path d="M' + r1(-R - 6) + ' ' + r1(-H - 4) + ' Q' + r1(-R) + ' ' + r1(-H) + ' ' + r1(-R) + ' ' + r1(-H + 8) + ' L' + r1(-R) + ' -10 Q' + r1(-R) + ' 0 ' + r1(-R + 10) + ' 0 L' + r1(R - 10) + ' 0 Q' + r1(R) + ' 0 ' + r1(R) + ' -10 L' + r1(R) + ' ' + r1(-H) + '" fill="url(#cgGlass)" stroke="' + LINE + '" stroke-width="' + SW + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    if (hL > 1 && (o.ppm || 0) >= 300) s += '<path d="M' + r1(-R + 4) + ' ' + r1(-hL + 1) + ' Q0 ' + r1(-hL + 5) + ' ' + r1(R - 4) + ' ' + r1(-hL + 1) + ' V-9 Q' + r1(R - 4) + ' -4 ' + r1(R - 9) + ' -4 H' + r1(-R + 9) + ' Q' + r1(-R + 4) + ' -4 ' + r1(-R + 4) + ' -9 Z" fill="' + c.d + '" opacity=".72"/>';   // v2.7 진한 원액: 넓은 비커에서는 피펫 속보다 옅어 보이지 않게
     s += '<path d="M' + r1(-R + 9) + ' ' + r1(-H * .82) + ' V' + r1(-H * .25) + '" stroke="#fff" stroke-width="' + r1(K * 2.4) + '" stroke-linecap="round" opacity=".85"/>';
     var n = cap >= 250 ? 5 : 5;   // 눈금(대략 — 비커는 정확한 부피 기구가 아님)
     for (var i = 1; i <= n - 1; i++) {
       var gy = -(cap * i / n) * 1000 / (Math.PI * Math.pow(R / K - 1.2, 2)) * K;
       if (-gy > H * .92) break;
-      s += '<path d="M' + r1(R * .35) + ' ' + r1(gy) + ' H' + r1(R * .62) + '" stroke="' + LINE + '" stroke-width="2"/>';
-      if (i % 2 === 0) s += '<text x="' + r1(R * .66) + '" y="' + r1(gy + 5) + '" style="font-size:' + r1(Math.max(11, K * 5)) + 'px;font-weight:700;fill:#6e76c8">' + Math.round(cap * i / n) + '</text>';
+      var sm = cap < 250; s += '<path d="M' + r1(R * (sm ? .1 : .35)) + ' ' + r1(gy) + ' H' + r1(R * (sm ? .36 : .62)) + '" stroke="' + LINE + '" stroke-width="2"/>';
+      if (i % 2 === 0) s += '<text x="' + r1(R * (sm ? .42 : .66)) + '" y="' + r1(gy + 5) + '" style="font-size:' + r1(Math.max(11, K * 5)) + 'px;font-weight:700;fill:#6e76c8">' + Math.round(cap * i / n) + '</text>';
     }
     if (o.label) s += chip(0, -H * .5 + (o.sub ? -10 : 0), o.label, { size: o.lsize || Math.max(16, Math.min(26, K * 7)) });
     if (o.sub) s += '<text x="0" y="' + r1(-H * .5 + (o.lsize || 20) * 1.35) + '" text-anchor="middle" style="font-size:' + r1((o.lsize || 20) * .78) + 'px;font-weight:700;fill:#666a85">' + esc(o.sub) + '</text>';
@@ -230,10 +283,11 @@
     var ys = box.map(wy), lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), want = d.w * (H - 3) * Math.max(0, Math.min(1, o.vol / d.q)), n = 0;
     while (n++ < 18) { var m = (lo + hi) / 2; if (area(cut(m)) > want) lo = m; else hi = m; }
     var W = cut((lo + hi) / 2), c = kmno4(0), s = '<g transform="translate(' + r1(X) + ' ' + r1(Y) + ') rotate(' + r1(deg) + ')">';
-    if (W.length > 2) s += '<path d="M' + W.map(function (p) { return r1(p[0]) + ' ' + r1(p[1]); }).join(' L') + ' Z" fill="#cfe6f5" stroke="#8cc6ea" stroke-width="2" stroke-linejoin="round"/>';
+    if (W.length > 2) s += '<path d="M' + W.map(function (p) { return r1(p[0]) + ' ' + r1(p[1]); }).join(' L') + ' Z" fill="' + (o.fill || '#cfe6f5') + '" stroke="' + (o.fill || '#8cc6ea') + '" stroke-width="2" stroke-linejoin="round"/>';
     s += '<path d="M' + r1(lx) + ' ' + r1(ly) + ' Q' + r1(-R) + ' ' + r1(-H) + ' ' + r1(-R) + ' ' + r1(-H + 8) + ' L' + r1(-R) + ' -10 Q' + r1(-R) + ' 0 ' + r1(-R + 10) + ' 0 L' + r1(R - 10) + ' 0 Q' + r1(R) + ' 0 ' + r1(R) + ' -10 L' + r1(R) + ' ' + r1(-H) + '" fill="url(#cgGlass)" stroke="' + LINE + '" stroke-width="' + SW + '" stroke-linecap="round" stroke-linejoin="round"/>';
     s += '<path d="M' + r1(-R + 10) + ' ' + r1(-H * .82) + ' V' + r1(-H * .3) + '" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/>';
     [100, 200, 300, 400].forEach(function (v) { var gy = -v / d.q * H; s += '<path d="M' + r1(R * .5) + ' ' + r1(gy) + ' H' + r1(R * .8) + '" stroke="' + LINE + '" stroke-width="2"/>'; });
+    if (o.plain) return s + '</g>';   // v2.5 이름표·용량 글 없이(폐액 비커 — 좌우를 뒤집어 그릴 때 글이 거울처럼 되지 않게)
     s += '<rect x="-46" y="' + r1(-H * .36) + '" width="80" height="34" rx="9" fill="#fff" stroke="#c9cdec" stroke-width="2"/><text x="-6" y="' + r1(-H * .36 + 24) + '" text-anchor="middle" style="font-size:20px;font-weight:800;fill:' + INK + '">정제수</text>';
     s += '<text x="' + r1(-R + 12) + '" y="-12" style="font-size:13px;font-weight:700;fill:#7a83c4">500 mL</text>';
     return s + '</g>';
@@ -308,7 +362,7 @@
     s += '<path d="M-17 6 Q-22 0 -16 0 L16 0 Q22 0 17 6 L15 6 L15 405 L-15 405 L-15 6 Z" fill="url(#cgGlass)" stroke="' + LINE + '" stroke-width="2.8" stroke-linejoin="round"/>';
     s += '<path d="M-38 455 L38 455 L30 405 L-30 405 Z" fill="url(#cgGlass)" stroke="' + LINE + '" stroke-width="2.8" stroke-linejoin="round"/>';
     if (ly != null && ly < 400) s += '<path d="M-13 ' + ly + ' Q0 ' + (ly + 5) + ' 13 ' + ly + ' V403 H-13 Z" fill="' + c.l + '" opacity=".9"/>';
-    for (var i = 0; i <= 10; i++) { var y = 400 - i * 34; s += '<path d="M-15 ' + y + ' H' + (i % 5 === 0 ? 2 : -6) + '" stroke="' + INK + '" stroke-width="1.4"/>' + (i % 2 === 0 && i ? '<text x="5" y="' + (y + 4) + '" style="font-size:11px;font-weight:700;fill:' + INK + '">' + i + '</text>' : ''); }
+    for (var i = 0; i <= 10; i++) { var y = 400 - i * 34; s += '<path d="M-15 ' + y + ' H' + (i % 5 === 0 ? -5 : -8) + '" stroke="' + INK + '" stroke-width="1.4"/>' + (i % 2 === 0 && i ? '<text x="-2" y="' + (y + 4) + '" style="font-size:11px;font-weight:700;fill:' + INK + '">' + i + '</text>' : ''); }
     return s;
   }
   function pipette(o) {
@@ -357,7 +411,7 @@
   var JOINT = Math.round((POSE.jy - POSE.cy) * RF);      // 245 — 피펫 위 끝이 물리는 곳
   var RIG_TIP = JOINT + PIP.L;                           // 700
   var VALVE = { A: [0, (52 - POSE.cy) * RF], S: [(412 - POSE.cx) * RF, (405 - POSE.cy) * RF], E: [(352 - POSE.cx) * RF, (398 - POSE.cy) * RF] };
-  var TAGT = { A: 'A 누르며 고무구 짜기(공기 빼기)', S: 'S 누르기 · 빨아올리기', E: 'E 누르기 · 내보내기' };
+  var TAGT = { A: 'A 누르고 짜기', S: 'S 누르기', E: 'E 누르기' };
   function rig(id) {
     var s = '<g id="' + id + '" style="display:none"><g id="' + id + 'R">';
     ['s', 'e', 'd'].forEach(function (k) {
@@ -382,7 +436,7 @@
       document.getElementById(id + 'Sq').setAttribute('opacity', st.tag === 'A' ? 1 : 0);
       var t = '';
       if (st.tag && VALVE[st.tag] && !st.rot) {
-        var v = VALVE[st.tag], vx = st.x + v[0], vy = st.y + v[1], tx = st.x - 120, ty = vy - (st.tag === 'S' ? -34 : st.tag === 'E' ? 30 : 0);
+        var v = VALVE[st.tag], vx = st.x + v[0], vy = st.y + v[1], tx = st.x - 88, ty = vy - (st.tag === 'S' ? -34 : st.tag === 'E' ? 30 : 0);
         t = '<circle cx="' + r1(vx) + '" cy="' + r1(vy) + '" r="13" fill="none" stroke="#4f57a8" stroke-width="3.2"/>' +
           '<path d="M' + r1(vx - 14) + ' ' + r1(vy) + ' L' + r1(tx + 6) + ' ' + r1(ty) + '" stroke="#4f57a8" stroke-width="2.6" fill="none"/>' + chip(tx, ty, TAGT[st.tag], { size: 19, anchor: 'end', ink: '#3b4190' });
       }
@@ -410,6 +464,7 @@
       my = dy + 11;   // 메니스커스 밑면
     } else {
       var k = KINDS[o.kind] || KINDS.m2, Zm = 3.2, per = PIP.GL / k.cap * Zm, at = o.at == null ? (o.mark || 0) : o.at;
+      if (k.m === 1 && o.read != null) { var sp = .6 * r / per; at = Math.max(o.read - sp, Math.min(o.read + sp, at)); }   // v2.6 액면이 창 밖이면 창이 액면을 따라간다 — 피펫과 확대경이 같은 높이를 보인다
       var yv = function (v) { return (v - at) * per; };
       var yl = yv(o.read == null ? 99 : o.read);
       if (k.m === 0) yl = (o.read == null ? 99 : o.read) * Zm;   // 홀피펫: read = 표선 대비 액면(단위, +아래)
@@ -435,9 +490,9 @@
     // 눈 + 시선(눈이 수평이면 초록 실선, 아니면 빨간 점선)
     if (o.eye != null) {
       // v2.4 보는 높이: 플라스크 = 늘 표선(0) · 피펫 = 액면(창 밖이면 창 안 끝으로) — 액면이 창 밖일 때 시선이 비스듬해지던 것 수정
-      var tg = o.mode === 'flask' ? 0 : Math.max(-r * .5, Math.min(r * .5, my));
-      var ex = -r + 30, ey = Math.max(-r * .7, Math.min(r * .7, tg + eye * 70)), good = Math.abs(eye) < .12, col = good ? '#2c7a5b' : '#c0505a';
-      s += '<path d="M' + (ex + 20) + ' ' + r1(ey) + ' L' + (tw + 30) + ' ' + r1(tg) + '" stroke="' + col + '" stroke-width="2.6" stroke-dasharray="' + (good ? '0' : '7 6') + '"/>';
+      var tg = o.mode === 'flask' ? 0 : Math.max(-r * .66, Math.min(r * .66, my));
+      var ex = -r + 30, ey = Math.max(-r * .74, Math.min(r * .74, tg + eye * 70)), good = Math.abs(eye) < .12, col = good ? '#2c7a5b' : '#c0505a';
+      s += '<path d="M' + (ex + 20) + ' ' + r1(ey) + ' L' + (tw + 6) + ' ' + r1(tg) + '" stroke="' + col + '" stroke-width="2.6" stroke-dasharray="' + (good ? '0' : '7 6') + '"/>';
       s += '<g transform="translate(' + ex + ' ' + r1(ey) + ') rotate(' + r1(Math.atan2(tg - ey, tw + 10) * 180 / Math.PI) + ')"><path d="M-20 0 Q0 -15 20 0 Q0 15 -20 0 Z" fill="#fff" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/><circle cx="6" r="7" fill="#4f57a8"/><circle cx="8" r="3" fill="#1a1a1a"/></g>';
     }
     s += '</g>';
@@ -457,6 +512,11 @@
   }
   // (v2 F 추가) 자막 띠 위쪽 경계에서 서서히 사라지는 불투명도 — 라벨 아래 끝 y 가 띠에 닿으면 0
   function aboveBand(y, feather) { var f = feather || 30, b = bandY(); return Math.max(0, Math.min(1, (b - y) / f)); }
+  // v2.9 화면 옆 가장자리에 걸쳐 잘리는 물건(x0~x1)은 서서히 감춘다 — 조금이라도 잘리면 0
+  function edge(x0, x1) {
+    var sv = document.getElementById('sv'), vb = sv && sv.viewBox && sv.viewBox.baseVal; if (!vb || !vb.width) return 1;
+    return Math.max(0, Math.min(1, Math.min(x0 - vb.x, vb.x + vb.width - x1) / 14));
+  }
   function portrait() { var s = document.getElementById('stage'); return !!s && s.clientWidth > 0 && s.clientWidth < s.clientHeight * .95; }
   function cams(land, port) {
     var o = {};
@@ -468,9 +528,9 @@
 
   window.MG = window.MG || {};
   MG.glass = {
-    kmno4: kmno4, flask: flask, flaskFront: flaskFront, pourBeaker: pourBeaker, neckDrops: neckDrops, volOfH: volOfH, flaskLevelY: flaskLevelY, flaskMarkY: flaskMarkY, flaskTopY: flaskTopY, hOfVol: hOfVol,
+    kmno4: kmno4, flask: flask, flaskFront: flaskFront, pourBeaker: pourBeaker, neckDrops: neckDrops, volOfH: volOfH, edge: edge, flaskLevelY: flaskLevelY, flaskMarkY: flaskMarkY, flaskTopY: flaskTopY, hOfVol: hOfVol,
     beaker: beaker, pipette: pipette, pipY: pipY, PIP: PIP, KINDS: KINDS, filler: filler, wash: wash, WTIP: WTIP,
-    rig: rig, RIG_TIP: RIG_TIP, JOINT: JOINT, lens: lens, chip: chip, bandY: bandY, aboveBand: aboveBand, put: put, esc: esc, INK: INK, LINE: LINE, DEFS: DEFS,
+    rig: rig, RIG_TIP: RIG_TIP, JOINT: JOINT, lens: lens, tiltPoly: tiltPoly, chip: chip, bandY: bandY, aboveBand: aboveBand, put: put, esc: esc, INK: INK, LINE: LINE, DEFS: DEFS,
     cams: cams, portrait: portrait
   };
 })();

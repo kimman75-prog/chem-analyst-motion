@@ -6,7 +6,7 @@
  */
 (function (MG) {
   'use strict';
-  if (!MG || !MG.spec || !MG.s3d) { if (window.console) console.warn('photometer: js/chem_spectro.js · js/spectro3d_embed.js 가 먼저 실려야 해요'); return; }
+  if (!MG || !MG.spec || !MG.s3d) { if (window.console) console.warn('photometer: js/chem_spectro.js · js/spectro3d_embed.js가 먼저 실려야 해요'); return; }
 
   var $ = MG.el, tween = MG.tween, wait = MG.wait, say = MG.say, camTo = MG.camTo, SP = MG.spec;
   var easeIO = MG.ease.io, easeOut = MG.ease.out;
@@ -14,8 +14,9 @@
   function r2(v) { return Math.round(v * 100) / 100; }
 
   var CAM = {
-    all: [240, 200, 1360, 800],
-    lcd: [290, 360, 800, 670],
+    all: [240, 130, 1360, 800],
+    lcd: [270, 330, 1330, 720],   // v2.9 기계 앞면 전체(LCD 옆 ZERO 등 버튼이 반쯤 잘리지 않게)
+    lcdw: [280, 350, 1330, 700],   // v2.5 화면 + 이름표(Abs = 흡광도)가 오른쪽에서 잘리지 않게
     keys: [290, 360, 1320, 770],
     pow: [280, 360, 820, 780]
   };
@@ -29,6 +30,7 @@
     '<g id="phTap" opacity="0"><circle r="36" fill="#6e76c8" fill-opacity=".16" stroke="#6e76c8" stroke-width="3.5"/><circle r="11" fill="#6e76c8"/></g>',
     // 화면 이름표(화면 읽기 단계)
     '<g id="phTags" opacity="0">',
+    '<rect x="816" y="374" width="488" height="380" rx="22" fill="#f4f5fc" opacity=".94"/>',   // v2.9 화면 읽는 동안 키패드는 흐리게 덮고 그 위에 이름표
     '<path d="M752 551 H812" stroke="#c0505a" stroke-width="3"/><rect x="812" y="526" width="190" height="50" rx="12" fill="#fff" stroke="#c0505a" stroke-width="2.5"/>',
     '<text x="907" y="559" style="font-size:22px;font-weight:800;fill:#c0505a;text-anchor:middle">Abs = 흡광도</text>',
     '<path d="M752 606 H812" stroke="#8a90c8" stroke-width="3" stroke-dasharray="6 5"/><rect x="812" y="584" width="190" height="46" rx="12" fill="#fff" stroke="#8a90c8" stroke-width="2"/>',
@@ -91,23 +93,17 @@
   };
 
   // 3D 기계에서 할 일 — 같은 출처(http)면 기계 상태로 하나씩 ✓, 아니면 zero 알림 때 모두 ✓(spectro3d 는 540 nm 가 아니면 ZERO 가 안 됨)
-  var T3 = [
-    { k: 'pow', t: '전원', live: function (s) { return s.mode && s.mode !== 'OFF'; } },
-    { k: 'menu', t: '1. Photometric', live: function (s) { return s.mode && ['OFF', 'BOOT', 'MENU'].indexOf(s.mode) < 0; } },
-    { k: 'lam', t: '5·4·0 ENTER', live: function (s) { return String(s.lambda) === '540'; } },
-    { k: 'cell', t: 'Blank → B 칸', live: function (s) { return !!(s.slots && s.slots.B === 'blank'); } },
-    { k: 'zero', t: '뚜껑 닫고 ZERO', live: function (s) { return !!s.zeroed; } }
-  ];
+  var T3 = MG.s3d.zeroTasks();
 
   var STEPS = [
     {
       id: 'P03', name: '파장 540 nm', cam: 'keys',
-      guide: 'KMnO₄ 를 잴 파장을 넣어요.\n어떻게 누를까요?',
+      guide: 'KMnO₄를 잴 파장을 넣어요.\n어떻게 누를까요?',
       enter: function () { put({ pow: 1, boot: 1, mode: 'photo' }); return null; },
       ch: [
         { t: '5 · 4 · 0 → ENTER (540 nm)', ok: true },
-        { t: '4 · 5 · 0 → ENTER (450 nm)', bad: 'KMnO₄ 는 지정 파장 540 nm 에서 재요.\n450 nm 는 이 시험에서 쓰는 파장이 아니에요.' },
-        { t: '파장은 처음 값 그대로 두고 재요', bad: '파장을 정하지 않으면 엉뚱한 빛으로 재요.\n540 nm 를 넣고 ENTER.' }
+        { t: '4 · 5 · 0 → ENTER (450 nm)', bad: 'KMnO₄는 지정 파장 540 nm에서 재요.\n5 · 4 · 0을 눌러요.' },
+        { t: '파장은 처음 값 그대로 두고 재요', bad: '파장을 정하지 않으면 엉뚱한 빛으로 재요.\n540 nm를 넣고 ENTER.' }
       ],
       setup: SETUP.P03,
       run: function () {
@@ -119,7 +115,7 @@
     },
     MG.s3d.step({
       id: 'P3D', name: '3D 켜기·영점', cam: 'all', cells: ['blank'],
-      guide: '3D 기계를 직접 다뤄요. 전원 → 1 → 5·4·0 ENTER\n→ Blank 셀을 B 칸에 → 뚜껑 닫고 ZERO.',
+      guide: '이제 3D 기계를 직접 다뤄요.\n앞면 오른쪽 연보라 전원을 눌러요.',
       tasks: T3,
       msg: function (d, c) {
         if (d.type === 'cellIn') {
@@ -127,7 +123,7 @@
           else c.api.info('영점은 Blank(정제수) 셀을 B 칸에 넣고 맞춰요.');
           return false;
         }
-        if (d.type === 'zero') { c.api.ok('Abs 0.000 · %T 100.0 — 영점이 맞았어요.'); return true; }
+        if (d.type === 'zero') { c.api.ok('Abs 0.000 · %T 100.0\n영점이 맞았어요.'); return true; }
         return false;
       },
       demo: [{ type: 'cellIn', cell: 'blank', slot: 'B' }, { type: 'lid', open: false }, { type: 'zero', cell: 'blank', slot: 'B', abs: 0, T: 100 }],
@@ -139,18 +135,18 @@
     }),
     {
       id: 'P04', name: '화면 읽기', cam: 'lcd',
-      guide: '화면에 Abs 와 %T 가 같이 떠요.\n답안에는 무엇을 적을까요?',
+      guide: '화면에 Abs와 %T가 같이 떠요.\n답안에는 무엇을 적을까요?',
       ch: [
         { t: 'Abs(흡광도) — 소수 셋째 자리까지', ok: true },
-        { t: '%T(투과율) 값을 적어요', bad: '답안은 흡광도(Abs)를 적어요.\n%T 는 투과율이에요.' },
-        { t: 'Abs 를 소수 첫째 자리까지만', bad: '흡광도는 소수 셋째 자리까지 —\n0.075 처럼 적어요.' }
+        { t: '%T(투과율) 값을 적어요', bad: '답안은 흡광도(Abs)를 적어요.\n%T는 투과율이에요.' },
+        { t: 'Abs를 소수 첫째 자리까지만', bad: '흡광도는 소수 셋째 자리까지 —\n0.075 처럼 적어요.' }
       ],
       setup: SETUP.P04,
       run: function () {
-        return tween(S, 'hiA', 1, .4, easeOut)
-          .then(function () { say('큰 글자 Abs 가 흡광도 — 이 값을 적어요.', 'ok'); return tween(S, 'tags', 1, .5, easeOut); })
+        return Promise.all([camTo('lcdw', .8), tween(S, 'hiA', 1, .4, easeOut)])
+          .then(function () { say('큰 글자 Abs가 흡광도 — 이 값을 적어요.', 'ok'); return tween(S, 'tags', 1, .5, easeOut); })
           .then(function () { return tween(S, 'hiT', 1, .4); })
-          .then(function () { say('아래 작은 %T 는 투과율이에요.\nAbs 를 소수 셋째 자리까지.', 'ok'); return wait(2300); })
+          .then(function () { say('아래 작은 %T는 투과율이에요.\nAbs를 소수 셋째 자리까지.', 'ok'); return wait(2300); })
           .then(function () { tween(S, 'tags', 0, .4); tween(S, 'hiT', 0, .4); return tween(S, 'hiA', 0, .4); });
       }
     }
@@ -166,7 +162,7 @@
     svg: SVG,
     cams: CAM,
     home: 'all',
-    title: { x: 300, y: 262, h: '③ 분광광도계', sub: '전원 · 예열 · 540 nm · Blank 로 0 맞추기' },
+    title: { x: 300, y: 262, h: '③ 분광광도계', sub: '전원 · 예열 · 540 nm · Blank로 0 맞추기' },
     done: {
       label: '분광광도계 준비 완료',
       sub: function (miss) { return '실수 ' + miss + '번 · λ 540 nm · 영점 0.000'; },
@@ -175,7 +171,7 @@
     next: { k: '→', t: '④ 셀 준비', scene: 'cell' },
     steps: SP.mix(STEPS),
     fresh: fresh,
-    mount: function () { $('app').classList.add('sc-ph'); SP.autoFit(CAM); },
+    mount: function () { $('app').classList.add('sc-ph'); MG.s3d.preload(['blank']); SP.autoFit(CAM); },
     render: render,
     outro: function () { return camTo('all', 1.4); },
     inspect: function () {

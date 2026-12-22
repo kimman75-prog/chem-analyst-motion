@@ -7,7 +7,7 @@
  */
 (function (MG) {
   'use strict';
-  if (!MG || !MG.spec || !MG.s3d) { if (window.console) console.warn('measure: js/chem_spectro.js · js/spectro3d_embed.js 가 먼저 실려야 해요'); return; }
+  if (!MG || !MG.spec || !MG.s3d) { if (window.console) console.warn('measure: js/chem_spectro.js · js/spectro3d_embed.js가 먼저 실려야 해요'); return; }
 
   var $ = MG.el, tween = MG.tween, wait = MG.wait, say = MG.say, camTo = MG.camTo, SP = MG.spec;
   var easeIO = MG.ease.io, easeOut = MG.ease.out, easeBack = MG.ease.back;
@@ -28,7 +28,7 @@
 
   var CAM = {
     all: [40, 30, 1520, 860],
-    meter: [40, 150, 810, 800],
+    meter: [40, 40, 1515, 830],   // v2.9 가로 화면: 기계와 답안지를 함께(답안지가 잘리지 않게) — 세로는 mount 에서 기계만
     sheet: [860, 40, 1510, 460]
   };
 
@@ -136,8 +136,8 @@
   function read3d(id, i, guide, then) {
     var want = CODE[i], a = Number(SM[i].a);
     return MG.s3d.step({
-      id: id, name: LABEL[i] + ' 3D 측정', cam: 'meter', cells: CELLS, guide: guide,
-      tasks: [{ k: 'in', t: LABEL[i] + ' → 1 칸' }, { k: 'read', t: '뚜껑 닫고 READ ' + SM[i].a }],
+      id: id, name: LABEL[i] + ' 3D 측정', cam: 'meter', cells: CELLS, guide: guide, want: want,
+      tasks: (i > 1 ? [MG.s3d.outTask(CODE[i - 1], LABEL[i - 1])] : []).concat([{ k: 'in', t: LABEL[i] + ' → 1 칸', say: LABEL[i] + ' 셀을 1 칸에 넣어요.\n셀 위 화살표는 연보라 선과 나란하게.' }, { k: 'read', t: '뚜껑 닫고 READ', say: '뚜껑을 눌러 닫고\nREAD를 눌러요.' }]),
       msg: function (d, c) { return MG.s3d.judgeRead(d, c, want, a, LABEL[i]); },
       demo: MG.s3d.demoRead(want, a),
       setup: SETUP[id],
@@ -148,7 +148,8 @@
   var STEPS = [
     MG.s3d.step({
       id: 'M00', name: '3D 영점', cam: 'meter', cells: CELLS,
-      guide: '3D 기계로 영점부터. 전원 → 1 → 5·4·0 ENTER\n→ Blank 셀을 B 칸에 → 뚜껑 닫고 ZERO.',
+      guide: '3D 기계로 영점부터 맞춰요.\n앞면 오른쪽 연보라 전원 스위치를 눌러요.',
+      warmGuide: '기계는 켜서 540 nm로 맞춰 두었어요.\n뚜껑을 열고 Blank 셀을 B 칸에 넣어요.',
       tasks: MG.s3d.zeroTasks(),
       msg: function (d, c) {
         if (d.type === 'cellIn' && d.cell === 'blank' && d.slot === 'B') { c.check('cell'); c.api.ok('Blank 셀이 B 칸에 — 뚜껑을 닫고 ZERO.'); }
@@ -161,11 +162,11 @@
     }),
     {
       id: 'M01', name: 'Blank 기록', cam: 'meter',
-      guide: 'Blank 로 맞춘 화면 — Abs 0.000.\n답안지 Blank 칸에 어떻게 적을까요?',
+      guide: 'Blank로 맞춘 화면 — Abs 0.000.\n답안지 Blank 칸에 어떻게 적을까요?',
       ch: [
         { t: '0.000', ok: true },
-        { t: '0', bad: '흡광도는 소수 셋째 자리까지 —\n0.000 으로 적어요.' },
-        { t: '100.0', bad: '100.0 은 %T(투과율)예요.\nAbs 값을 적어요.' }
+        { t: '0', bad: '흡광도는 소수 셋째 자리까지 —\n0.000으로 적어요.' },
+        { t: '100.0', bad: '100.0은 %T(투과율)예요.\nAbs 값을 적어요.' }
       ],
       setup: SETUP.M01,
       run: function () {
@@ -175,14 +176,14 @@
           .then(function () { say('적을 때마다 감독 확인(날인)을 받아요.', 'ok'); return wait(1500); });
       }
     },
-    read3d('M02a', 1, '5 ppm 셀을 1 칸에 꽂고 READ.\n(셀을 짧게 누르면 90° 돌아요)'),
+    read3d('M02a', 1, '뚜껑을 열고 5 ppm 셀을 1 칸에 넣어요.\n셀을 톡 누르면 화살표 방향이 돌아가요.'),
     {
       id: 'M02', name: '5 ppm', cam: 'meter',
       guide: '5 ppm 셀로 바꿔 READ — 화면 0.075.\n답안지에는 어떻게 적을까요?',
       ch: [
         { t: '0.075 — 화면 그대로', ok: true },
-        { t: '0.08 — 보기 좋게 반올림', bad: '기기 값 그대로, 소수 셋째 자리 —\n0.075 예요.' },
-        { t: '0.070 — 5 ppm 에 맞게 고쳐서', bad: '화면과 다른 숫자를 쓰면 실격이에요.\n값은 고치지 않아요.' }
+        { t: '0.08 — 보기 좋게 반올림', bad: '기기 값 그대로, 소수 셋째 자리 —\n0.075예요.' },
+        { t: '0.070 — 5 ppm에 맞게 고쳐서', bad: '화면과 다른 숫자를 쓰면 실격이에요.\n값은 고치지 않아요.' }
       ],
       setup: SETUP.M02,
       run: function () {
@@ -196,20 +197,20 @@
       id: 'M03', name: '10 ppm', cam: 'meter',
       guide: '다음은 10 ppm.\n셀은 어떻게 할까요?',
       ch: [
-        { t: '10 ppm 으로 헹군 셀에 채워 READ', ok: true },
-        { t: '5 ppm 셀에 10 ppm 을 그대로 부어요', bad: '앞 용액이 섞여 값이 틀려요.\n10 ppm 으로 헹구고 채워요.' },
-        { t: '5 ppm 을 한 번 더 재서 평균을 내요', bad: '표준용액 흡광도 측정은\n원칙 1회예요.' }
+        { t: '10 ppm으로 헹군 셀에 채워 READ', ok: true },
+        { t: '5 ppm 셀에 10 ppm을 그대로 부어요', bad: '앞 용액이 섞여 값이 틀려요.\n10 ppm으로 헹구고 채워요.' },
+        { t: '5 ppm을 한 번 더 재서 평균을 내요', bad: '표준용액 흡광도 측정은\n원칙 1회예요.' }
       ],
       setup: SETUP.M03,
-      run: function () { say('10 ppm 셀을 1 칸에 넣고 READ — 3D 기계에서.', 'ok'); return wait(1200); }
+      run: function () { say('이번엔 10 ppm을 3D 기계로 재요.', 'ok'); return wait(1200); }
     },
-    read3d('M03a', 2, '10 ppm 셀로 바꿔 READ.\n(5 ppm 셀은 들어 올려 트레이로)', function () {
-      say('0.150 — 5 ppm 의 두 배예요.', 'ok');
+    read3d('M03a', 2, '이번엔 10 ppm이에요. 뚜껑을 눌러 열고\n5 ppm 셀을 끌어 트레이로 빼내요.', function () {
+      say('0.150 — 5 ppm의 두 배예요.', 'ok');
       return camTo('sheet', 1.1)
         .then(function () { return record('shV2', 'shS2'); })
         .then(function () { return wait(800); });
     }),
-    read3d('M04a', 3, '15 ppm 셀로 바꿔 READ.'),
+    read3d('M04a', 3, '이번엔 15 ppm이에요. 뚜껑을 눌러 열고\n10 ppm 셀을 끌어 트레이로 빼내요.'),
     {
       id: 'M04', name: '15 ppm', cam: 'meter',
       guide: '15 ppm — 화면 0.225.\n기록은 언제, 무엇으로 할까요?',
@@ -226,7 +227,7 @@
           .then(function () { say('5 → 0.075 · 10 → 0.150 · 15 → 0.225\n농도에 비례해요.', 'ok'); return wait(2000); });
       }
     },
-    read3d('M05a', 4, '미지시료 원액 셀로 바꿔 READ.'),
+    read3d('M05a', 4, '미지시료 원액 차례예요. 뚜껑을 열고\n15 ppm 셀을 끌어 트레이로 빼내요.'),
     {
       id: 'M05', name: '미지 원액', cam: 'meter',
       guide: '미지시료 원액을 재니 1.050.\n어떻게 할까요?',
@@ -234,11 +235,11 @@
       ch: [
         { t: '범위 밖 — 「범위를 벗어난 경우」 칸에 적고 희석해요', ok: true },
         { t: '표의 「미지시료(최종값)」 칸에 1.050', bad: '범위 밖 값은 아래 칸에 적어요.\n최종값은 희석한 뒤에 재요.' },
-        { t: '검량선을 1.050 까지 늘려 읽어요', bad: '검량선은 표준 범위 안에서만 믿을 수 있어요.\n희석해서 다시 재요.' }
+        { t: '검량선을 1.050까지 늘려 읽어요', bad: '검량선은 표준 범위 안에서만 믿을 수 있어요.\n희석해서 다시 재요.' }
       ],
       setup: SETUP.M05,
       run: function () {
-        say('1.050 은 0.225 보다 훨씬 커요 — 범위 밖.', 'ok');
+        say('1.050은 0.225보다 훨씬 커요 — 범위 밖.', 'ok');
         return wait(900)
           .then(function () { tween(S, 'range', 0, .4); return camTo('sheet', 1.1); })
           .then(function () { S.hiBox = [20, 312, 580, 72]; return tween(S, 'hi', 1, .4); })
@@ -267,7 +268,7 @@
     next: { k: '→', t: '⑥ 검량선', scene: 'curve' },
     steps: SP.mix(STEPS),
     fresh: fresh,
-    mount: function () { $('app').classList.add('sc-ms'); SP.autoFit(CAM); },
+    mount: function () { $('app').classList.add('sc-ms'); SP.autoFit(CAM, { portrait: { small: { meter: [40, 150, 810, 800] }, big: { meter: [40, 150, 810, 800] } } }); MG.s3d.preload(CELLS, true); },
     render: render,
     outro: function () { return camTo('all', 1.4); },
     inspect: function () {

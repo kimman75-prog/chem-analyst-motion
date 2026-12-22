@@ -5,7 +5,7 @@
  */
 (function (MG) {
   'use strict';
-  if (!MG || !MG.spec) { if (window.console) console.warn('cell: js/chem_spectro.js 가 먼저 실려야 해요'); return; }
+  if (!MG || !MG.spec) { if (window.console) console.warn('cell: js/chem_spectro.js가 먼저 실려야 해요'); return; }
 
   var $ = MG.el, tween = MG.tween, wait = MG.wait, say = MG.say, camTo = MG.camTo, SP = MG.spec;
   var easeIO = MG.ease.io, easeOut = MG.ease.out, easeBack = MG.ease.back;
@@ -15,14 +15,18 @@
   var K = 2.2, HALF = 216 * K / 2;          // 셀 배율 · 셀 높이의 반(가운데 기준 회전)
   var HOME = { x: 800, y: 760 - HALF };      // 셀 가운데(바닥 y 760)
   var POUR = { x: 880, y: 480, r: 110 };     // 폐액 비커로 기울인 자세
+  var WK = .45;                               // v2.9 헹굼(C02)에서는 셀을 덜 키워 그린다 — 크게 본 셀이 폐액 비커보다 커서 이상했다
+  function halfE() { return 216 * K * (S ? S.ks : 1) / 2; }
+  function homeY() { return 760 - halfE(); }
   var PINK = SP.color(5);
   var G = MG.glass;                          // 공용 유리기구 그림(js/chem_glass.js)
   var FL = { id: 'clFl', x: 360, y: 770, s: 1, vol: 100, ppm: 5, label: '5 ppm', stopper: 0 };   // 100 mL 메스플라스크(마개 뺀 것)
   var FL_TIP = G ? G.flaskLevelY(FL) + 16 : 420;   // 스포이트 끝을 담그는 깊이(액면 밑)
 
   var CAM = {
-    all: [220, 170, 1520, 800],
+    all: [220, 120, 1520, 800],
     cell: [540, 180, 1060, 800],
+    beam: [460, 190, 1156, 800],   // v2.9 광원 → 셀 → 검출기가 다 보이게
     wash: [240, 170, 1240, 800],
     wipe: [240, 180, 1520, 800]   // v2: 왼쪽 5 ppm 플라스크(x 270–450)가 1180×820 에서 가장자리에 잘리던 것 → 상자에 넣음(가로는 높이가 배율을 정해 확대율 같음)
   };
@@ -40,7 +44,7 @@
     var sec = !dt ? .016 : dt > 1 ? dt / 1000 : dt;               // 엔진 dt 가 초·ms 어느 쪽이어도 약 0.2 초에 바뀜
     wasteOp += (want - wasteOp) * Math.min(1, sec / .2);
     if (Math.abs(want - wasteOp) < .01) wasteOp = want;
-    w.style.opacity = r2(wasteOp);
+    w.style.opacity = r2(wasteOp * (1 - Math.min(1, (S && S.beam || 0) * 1.2)));   // 빛 길 단계에서는 검출기와 겹치지 않게
   }
 
   var DEFS = SP.DEFS;
@@ -55,12 +59,12 @@
     '<path d="M1012 528 L1036 542 L1012 556" fill="none" stroke="#d9a53a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
     '</g>',
     G ? '<g id="clFlask">' + G.flask(FL) + '</g>' : SP.flask('clFlask', 360, 770, 1, PINK, '5 ppm'),
-    G ? '<g id="clWaste">' + G.beaker({ x: 1100, y: 770, s: 1, cap: 250, vol: 60, ppm: 4, label: '폐액' }) + '</g>' : SP.beaker('clWaste', 1100, 770, 1, '#f3d4e3', '폐액', .25),
+    G ? '<g id="clWaste">' + G.beaker({ x: 1100, y: 770, s: 1.25, cap: 1000, vol: 120, ppm: 4, label: '폐액' }) + '</g>' : SP.beaker('clWaste', 1100, 770, 1, '#f3d4e3', '폐액', .25),   // v2.9 큰 폐액 비커(셀이 비커보다 커 보이지 않게)
+    '<path id="clStream" d="M1101 517 Q1105 548 1100 590" fill="none" stroke="' + PINK + '" stroke-width="6" stroke-linecap="round" opacity="0"/>',   // v2.9 입구(비커 테 위) → 비커 안으로 짧게
     SP.wipes(1250, 640),
-    '<path id="clStream" d="M1103 561 Q1110 620 1100 700" fill="none" stroke="' + PINK + '" stroke-width="7" stroke-linecap="round" opacity="0"/>',
     SP.cell('clCell', 0, 0, K, PINK, { frost: true }),
     // 표시(잡는 곳 · 투명면)
-    '<g id="clOk" opacity="0"><circle cx="800" cy="372" r="34" fill="#eaf6f0" fill-opacity=".9" stroke="#2c7a5b" stroke-width="3.4"/>' +
+    '<g id="clOk" opacity="0" transform="translate(0 84)"><circle cx="800" cy="372" r="34" fill="#eaf6f0" fill-opacity=".9" stroke="#2c7a5b" stroke-width="3.4"/>' +
     '<path d="M786 372 L796 383 L815 360" fill="none" stroke="#2c7a5b" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>' +
     '<g id="clOkL"><rect x="886" y="346" width="200" height="52" rx="12" fill="#fff" stroke="#2c7a5b" stroke-width="2.4"/><text x="986" y="380" style="font-size:21px;font-weight:800;fill:#2c7a5b;text-anchor:middle">잡는 곳 · 젖빛 면</text></g></g>',
     '<g id="clNo" opacity="0"><path d="M776 420 L824 468 M824 420 L776 468" stroke="#c0505a" stroke-width="7" stroke-linecap="round"/>' +
@@ -78,6 +82,7 @@
     '<path d="M-6 -200 Q-6 -208 -1 -210" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".7"/>' +
     '</g>',
     '<path id="clDp" d="M0 -10 Q6 0 0 6 Q-6 0 0 -10 Z" fill="' + PINK + '" opacity="0"/>',
+    '<g id="clMag"><rect x="736" y="786" width="128" height="34" rx="10" fill="#fff" stroke="#c9cdec" stroke-width="2"/><text x="800" y="810" style="font-size:19px;font-weight:800;fill:#4f57a8;text-anchor:middle">셀 (크게 봄)</text></g>',
     SP.tissue('clTis'),
     // 톡톡(기포 단계)
     '<g id="clTap" opacity="0"><path d="M700 778 L670 790 M900 778 L930 790 M800 786 V804" stroke="#8a90c8" stroke-width="4" stroke-linecap="round"/></g>'
@@ -86,7 +91,7 @@
   // ───────────────────────────── 상태
   var S;
   function fresh() {
-    S = { t: 0, cx: HOME.x, cy: HOME.y, rot: 0, bounce: 0, lev: 0, frost: 1, ok: 0, no: 0, band: 0, bandL: 0,
+    S = { ks: 1, t: 0, cx: HOME.x, cy: HOME.y, rot: 0, bounce: 0, lev: 0, frost: 1, ok: 0, no: 0, band: 0, bandL: 0,
       dV: 0, dx: 800, dy: 250, drip: 0, stream: 0, cnt: 0, cntT: '', dr: 0, tisV: 0, tx: 1370, ty: 600,
       bu: 0, buUp: 0, tapV: 0, beam: 0, rayOff: 0 };
   }
@@ -95,8 +100,10 @@
   function render(dt) {
     S.t += dt;
     portHide(dt);
+    if (G) { $('clFlask').style.opacity = r2(G.edge(286, 434)); var wp = document.querySelector('.sp-wipes'); if (wp) wp.style.opacity = r2(G.edge(1245, 1500)); }   // v2.9 가장자리에 잘리면 감춘다
     var c = $('clCell');
-    c.setAttribute('transform', 'translate(' + r1(S.cx) + ' ' + r1(S.cy - S.bounce) + ') rotate(' + r1(S.rot) + ') translate(0 ' + r1(HALF) + ') scale(' + K + ')');
+    $('clMag').style.opacity = r2(Math.max(0, (S.ks - .6) / .4));   // v2.9 작게 그린 헹굼 때는 「크게 봄」 이름표를 감춘다
+    c.setAttribute('transform', 'translate(' + r1(S.cx) + ' ' + r1(S.cy - S.bounce) + ') rotate(' + r1(S.rot) + ') translate(0 ' + r1(halfE()) + ') scale(' + r2(K * S.ks) + ')');
     SP.cellLevel('clCell', S.lev);
     $('clCellFr').style.opacity = r2(S.frost);
     $('clCellBd').style.opacity = r2(S.band);
@@ -111,7 +118,7 @@
     // 방울: 스포이트 끝에서 액면까지 되풀이해 떨어짐
     var dp = $('clDp');
     if (S.drip > 0) {
-      var surf = 760 - 216 * K * S.lev, k = (S.t * 2.2) % 1;
+      var surf = 760 - 216 * K * S.ks * S.lev, k = (S.t * 2.2) % 1;
       dp.style.opacity = .95; dp.setAttribute('transform', 'translate(' + r1(S.dx) + ' ' + r1(S.dy + 12 + (surf - S.dy - 12) * k * k) + ')');
     } else dp.style.opacity = 0;
     $('clStream').style.opacity = r2(S.stream);
@@ -123,23 +130,26 @@
 
   // ───────────────────────────── 동작 조각
   /** 스포이트로 채우기: 플라스크 → 셀 위 → 방울 → 액 높이 to */
-  function fill(to, sec) {
+  function fill(to, sec, q) {   // q = 되풀이할 때 옮기기 빠르기
+    q = q || .9;
     S.dx = 360; S.dy = FL_TIP;
     return tween(S, 'dV', 1, .3)
-      .then(function () { return Promise.all([tween(S, 'dx', 800, .9, easeIO), tween(S, 'dy', 236, .9, easeIO)]); })
+      .then(function () { return Promise.all([tween(S, 'dx', 800, q, easeIO), tween(S, 'dy', 760 - 2 * halfE() - 49, q, easeIO)]); })
       .then(function () { S.drip = 1; return tween(S, 'lev', to, sec, easeIO); })
       .then(function () { S.drip = 0; return tween(S, 'dV', 0, .3); });
   }
   /** 폐액 비커로 기울여 버리기 */
-  function dump() {
-    return Promise.all([tween(S, 'cx', POUR.x, .8, easeIO), tween(S, 'cy', POUR.y, .8, easeIO), tween(S, 'rot', POUR.r, .8, easeIO)])
-      .then(function () { S.stream = 1; return tween(S, 'lev', 0, .7); })
-      .then(function () { S.stream = 0; return Promise.all([tween(S, 'cx', HOME.x, .7, easeIO), tween(S, 'cy', HOME.y, .7, easeIO), tween(S, 'rot', 0, .7, easeIO)]); });
+  function dump(q) {   // q = 두 번째 헹굼은 빠르게
+    q = q > 0 ? q : 1;
+    var he = halfE();   // 입구가 늘 (1100, 515) — 비커 테 위 — 에 오게
+    return Promise.all([tween(S, 'cx', 1100 - .94 * he, .65 * q, easeIO), tween(S, 'cy', 515 - .342 * he, .65 * q, easeIO), tween(S, 'rot', POUR.r, .65 * q, easeIO)])
+      .then(function () { S.stream = 1; return tween(S, 'lev', 0, .55 * q); })
+      .then(function () { S.stream = 0; return Promise.all([tween(S, 'cx', HOME.x, .55 * q, easeIO), tween(S, 'cy', homeY(), .55 * q, easeIO), tween(S, 'rot', 0, .55 * q, easeIO)]); });
   }
 
   var SETUP = {
     C01: function () { fresh(); },
-    C02: function () { fresh(); },
+    C02: function () { fresh(); S.ks = WK; S.cy = homeY(); },
     C03: function () { fresh(); },
     C04: function () { fresh(); put({ lev: .71 }); },
     C05: function () { fresh(); put({ lev: .71 }); },
@@ -169,6 +179,7 @@
     },
     {
       id: 'C02', name: '시료로 헹굼', cam: 'wash',
+      enter: function () { return Promise.all([tween(S, 'ks', WK, .6, easeIO), tween(S, 'cy', 760 - 216 * K * WK / 2, .6, easeIO)]); },
       guide: '5 ppm 용액을 넣기 전에\n셀을 어떻게 헹굴까요?',
       ch: [
         { t: '넣을 5 ppm 용액으로 2~3번 헹궈 버려요', ok: true },
@@ -180,28 +191,29 @@
         say('5 ppm 용액을 조금 넣고, 흔들어 폐액에 버려요.', 'ok');
         S.cntT = '헹굼 1회';
         return tween(S, 'cnt', 1, .3)
-          .then(function () { return fill(.22, .9); })
-          .then(dump)
-          .then(function () { S.cntT = '헹굼 2회'; return fill(.22, .7); })
-          .then(dump)
-          .then(function () { say('같은 용액으로 2~3번 — 셀 속이 그 용액으로 바뀌어요.', 'ok'); return wait(1300); })
+          .then(function () { return fill(.22, .5, .55); })
+          .then(function () { return dump(.65); })
+          .then(function () { S.cntT = '헹굼 2회'; return fill(.22, .3, .3); })
+          .then(function () { return dump(.4); })
+          .then(function () { say('같은 용액으로 2~3번 — 셀 속이 그 용액으로 바뀌어요.', 'ok'); return wait(800); })
           .then(function () { return tween(S, 'cnt', 0, .3); });
       }
     },
     {
       id: 'C03', name: '채우기', cam: 'cell',
+      enter: function () { if (S.ks > .99) return; return Promise.all([tween(S, 'ks', 1, .6, easeIO), tween(S, 'cy', HOME.y, .6, easeIO)]); },
       guide: '셀에 얼마나 채울까요?',
       ch: [
         { t: '셀 높이의 2/3 ~ 3/4 (약 70 %)', ok: true },
-        { t: '입구까지 가득', bad: '넘쳐서 셀칸과 겉면이 젖어요.\n2/3 ~ 3/4 만 채워요.' },
-        { t: '바닥에 조금(1/4)', bad: '빛이 지나가는 높이까지 차야 해요.\n2/3 ~ 3/4 를 채워요.' }
+        { t: '입구까지 가득', bad: '넘쳐서 셀칸과 겉면이 젖어요.\n2/3 ~ 3/4만 채워요.' },
+        { t: '바닥에 조금(1/4)', bad: '빛이 지나가는 높이까지 차야 해요.\n2/3 ~ 3/4를 채워요.' }
       ],
       setup: SETUP.C03,
       run: function () {
         tween(S, 'band', 1, .4); tween(S, 'bandL', 1, .4);
         say('초록 띠(2/3 ~ 3/4)까지 채워요.', 'ok');
-        return fill(.71, 1.6)
-          .then(function () { say('약 70 % — 빛 길을 넉넉히 덮어요.', 'ok'); return wait(1500); })
+        return fill(.71, 1.25)
+          .then(function () { say('약 70 % — 빛 길을 넉넉히 덮어요.', 'ok'); return wait(1200); })
           .then(function () { tween(S, 'bandL', 0, .4); return tween(S, 'band', 0, .4); });
       }
     },
@@ -233,7 +245,7 @@
       enter: function () { S.buUp = 0; return tween(S, 'bu', 1, .5, easeOut); },
       ch: [
         { t: '셀 바닥을 책상에 살짝 톡톡 쳐요', ok: true },
-        { t: '세게 탁탁 내리쳐요', bad: '셀이 깨질 수 있어요(파손 −5).\n아주 살짝만 톡톡.' },
+        { t: '세게 탁탁 내리쳐요', bad: '셀이 깨질 수 있어요(파손은 감점).\n아주 살짝만 톡톡.' },
         { t: '기포는 그냥 두고 재요', bad: '기포가 빛을 흩어 흡광도가 틀려져요.\n빼고 재요.' }
       ],
       setup: SETUP.C05,
@@ -263,7 +275,7 @@
       run: function () {
         say('▶ 표시가 빛 방향 — 빛이 투명면 두 개를 지나요.', 'ok');
         return tween(S, 'ok', 0, .1)
-          .then(function () { return camTo('cell', 1); })
+          .then(function () { return camTo('beam', .8); })
           .then(function () { return wait(1500); })
           .then(function () { say('셀 준비 끝: 헹굼 · 70 % · 겉면 · 기포 · 방향.', 'ok'); return camTo('all', 1); })
           .then(function () { return wait(1500); });

@@ -41,7 +41,7 @@
 
   function panelSVG() {
     if (S.pan < .01) return '';
-    var s = '<g opacity="' + r2(S.pan) + '"><rect x="380" y="150" width="840" height="640" rx="30" fill="#fff" stroke="#c9cdec" stroke-width="2.5" filter="url(#fSh)"/>';
+    var s = '<g opacity="' + r2(S.pan) + '"><rect x="380" y="150" width="840" height="' + r1(470 + 170 * S.fac) + '" rx="30" fill="#fff" stroke="#c9cdec" stroke-width="2.5" filter="url(#fSh)"/>';
     s += '<text x="800" y="206" text-anchor="middle" style="font-size:26px;font-weight:800;fill:#4f57a8">미지 원액(희석 전) 흡광도</text>';
     s += '<rect x="610" y="236" width="380" height="120" rx="18" fill="#2f4a3a"/><text x="800" y="320" text-anchor="middle" style="font-size:72px;font-weight:800;fill:#9ff0b8;font-variant-numeric:tabular-nums">1.050</text>';
     // 흡광도 축 0 ~ 0.30 (표준 범위 0.075 ~ 0.225)
@@ -65,20 +65,20 @@
   function pickSVG() {
     if (S.pick < .01) return '';
     var s = '<g opacity="' + r2(S.pick) + '"><rect x="400" y="170" width="800" height="640" rx="30" fill="#fff" stroke="#c9cdec" stroke-width="2.5" filter="url(#fSh)"/>';
-    s += '<text x="800" y="222" text-anchor="middle" style="font-size:26px;font-weight:800;fill:#4f57a8">미지 원액 10 mL 를 옮길 기구</text>';
+    s += '<text x="800" y="222" text-anchor="middle" style="font-size:26px;font-weight:800;fill:#4f57a8">미지 원액 10 mL를 옮길 기구</text>';
     [['m2', 560], ['cyl10', 800], ['m10', 1040]].forEach(function (p) { s += '<g opacity="' + (S.pickSel && p[0] !== 'm10' ? .22 : 1) + '">' + G.pipette({ x: p[1], y: 250, kind: p[0] }) + '</g>'; });
     if (S.pickSel) s += '<rect x="966" y="236" width="148" height="566" rx="22" fill="none" stroke="#2c7a5b" stroke-width="4.5"/>';
     return s + '</g>';
   }
   // v2 F: 비커 가운데 높이가 자막 띠 밑으로 들어가면(세로 화면 등) 비커를 감춘다 — 눈금 숫자가 자막 밑에 비치지 않게
-  function bk(svg, mid) { return '<g opacity="' + r2(G.aboveBand(TY - mid, 50)) + '">' + svg + '</g>'; }
+  function bk(svg, mid, x0, x1) { return '<g opacity="' + r2(G.aboveBand(TY - mid, 50) * G.edge(x0, x1)) + '">' + svg + '</g>'; }
   function render() {
     G.put($('ukBench'), '<rect x="-3000" y="' + TY + '" width="8000" height="900" fill="#e3e6f6"/><path d="M-3000 ' + TY + ' H5000" stroke="#c9cdec" stroke-width="3"/>' +
-      bk(G.beaker({ x: STK, y: TY, cap: 50, vol: S.stock, col: UNK }), 60) + '<g opacity="' + r2(G.aboveBand(TY + 58)) + '">' + G.chip(STK, TY + 40, '미지 원액', { size: 20 }) + '</g>' +   // v2 F: 자막 띠에 닿으면 라벨을 감춘다
-      bk(G.beaker({ x: WST, y: TY, cap: 250, vol: S.waste, col: G.kmno4(40) }), 95) + '<g opacity="' + r2(G.aboveBand(TY + 58)) + '">' + G.chip(WST, TY + 40, '폐액', { size: 20 }) + '</g>');
+      bk(G.beaker({ x: STK, y: TY, cap: 50, vol: S.stock, col: UNK }), 60, STK - 50, STK + 46) + '<g opacity="' + r2(G.aboveBand(TY + 58) * G.edge(STK - 56, STK + 56)) + '">' + G.chip(STK, TY + 40, '미지 원액', { size: 20 }) + '</g>' +   // v2 F: 자막 띠에 닿으면 라벨을 감춘다
+      bk(G.beaker({ x: WST, y: TY, cap: 250, vol: S.waste, col: G.kmno4(40) }), 95, WST - 78, WST + 74) + '<g opacity="' + r2(G.aboveBand(TY + 58) * G.edge(WST - 78, WST + 74)) + '">' + G.chip(WST, TY + 40, '폐액', { size: 20 }) + '</g>');
     var ppm = S.fv > .2 ? Math.min(70, 70 * 10 / S.fv) : 70;
-    var fl = G.flask({ id: 'ukF', x: 0, y: 0, s: FS, vol: S.fv, ppm: ppm, strat: S.fv > 12 ? S.strat : 0, label: G.aboveBand(TY - 40) > .5 ? '미지' : '', sub: '10배 희석', vlab: G.aboveBand(TY - 10) > .5, stopper: S.stop, lift: S.lift, ring: S.ring });
-    G.put($('ukFl'), '<g transform="translate(' + FX + ' ' + TY + ')' + (S.ang ? ' rotate(' + r1(S.ang) + ' 0 -195)' : '') + '">' + fl + '</g>' + (S.ang ? '' : G.neckDrops(FO, S.nk, UNK)));
+    var fl = G.flask({ id: 'ukF', x: 0, y: 0, s: FS, vol: S.fv, ppm: ppm, strat: S.fv > 12 ? S.strat : 0, label: G.aboveBand(TY - 40) > .5 ? '미지' : '', sub: '10배 희석', vlab: G.aboveBand(TY - 10) > .5, stopper: S.stop, lift: S.lift, ring: S.ring, tilt: S.ang, press: S.press || 0 });
+    G.put($('ukFl'), '<g transform="translate(' + FX + ' ' + r1(TY - 110 * (1 - Math.cos(S.ang * Math.PI / 180)) / 2) + ')' + (S.ang ? ' rotate(' + r1(S.ang) + ' 0 -195)' : '') + '">' + fl + '</g>' + (S.ang ? '' : G.neckDrops(FO, S.nk, UNK)));
     var f = '';
     if (S.flow > .01) {
       var t = rig.tip(S.rg), to = S.flowTo;
@@ -99,7 +99,9 @@
     G.put($('ukWb'), S.wb.show > .01 ? '<g opacity="' + r2(S.wb.show) + '">' + G.wash({ x: S.wb.x, y: S.wb.y, s: WS, rot: S.wb.rot, sq: S.wb.sq }) + '</g>' : '');
     var L = '';
     if (S.ln.on > .01) L = '<g opacity="' + r2(S.ln.on) + '">' + G.lens({ id: 'ukL', x: S.ln.x, y: S.ln.y, r: 124, mode: 'pip', kind: KIND, read: (S.rg.ly - G.PIP.G0) / (G.PIP.GL / 10), at: S.ln.at, mark: S.ln.mark, col: UNK, eye: S.ln.eye, title: '눈금 확대', lx: S.rg.x, ly: S.rg.y + G.JOINT + S.rg.ly }) + '</g>';
-    else if (S.fln > .01) L = '<g opacity="' + r2(S.fln) + '">' + G.lens({ id: 'ukL2', x: FX + 250, y: FMARK, r: 118, mode: 'flask', dmm: G.hOfVol(S.fv) - 140, col: G.kmno4(7), eye: 0, title: '표선 확대', lx: FX, ly: FMARK }) + '</g>';
+    else if (S.fln > .01) { var vb = $('sv').viewBox.baseVal, lx = FX - 232, ly = FMARK;   // v2.9 세로 화면에서 확대경이 왼쪽 가장자리에 잘렸다 → 화면 안으로(모자라면 위로)
+      if (vb && vb.width && lx - 124 < vb.x + 6) { lx = Math.min(FX - 150, vb.x + 130); if (lx - 124 < vb.x + 6) { lx = vb.x + 130; ly = FMARK - 170; } }
+      L = '<g opacity="' + r2(S.fln) + '">' + G.lens({ id: 'ukL2', x: lx, y: ly, r: 118, mode: 'flask', dmm: G.hOfVol(S.fv) - 140, col: G.kmno4(7), eye: 0, title: '표선 확대', lx: FX, ly: FMARK }) + '</g>'; }
     G.put($('ukLens'), L);
     G.put($('ukPan'), panelSVG());
     G.put($('ukPick'), pickSVG());
@@ -115,9 +117,9 @@
       sec = sec || 1;
       var r = S.rg, low = function (yy) { return yy > RY_LIFT + 1; };
       if (Math.abs(x - r.x) < 2 || (!low(r.y) && !low(y))) return mv(r, { x: x, y: y }, sec);
-      var p = low(r.y) ? mv(r, { y: RY_LIFT }, sec * .4) : Promise.resolve();
-      return p.then(function () { return mv(r, { x: x, y: low(y) ? RY_LIFT : y }, sec * .7); })
-        .then(function () { return low(y) ? mv(r, { y: y }, sec * .65) : null; });
+      var p = low(r.y) ? mv(r, { y: RY_LIFT }, sec * .3) : Promise.resolve();
+      return p.then(function () { return mv(r, { x: x, y: low(y) ? RY_LIFT : y }, sec * .52); })
+        .then(function () { return low(y) ? mv(r, { y: y }, sec * .45) : null; });
     },
     suck: function (ly, sec) { S.rg.pose = 's'; S.rg.tag = 'S'; return tween(S.rg, 'ly', ly, sec || 2, easeOut).then(function () { S.rg.tag = ''; }); },
     give: function (ly, sec, to, wall) {
@@ -142,13 +144,13 @@
       id: 'factor', name: '희석 배수', cam: 'panel',
       guide: '미지 원액 1.050 — 표준 범위 밖이에요.\n몇 배로 희석할까요?',
       ch: [
-        { t: '5배 (20 mL → 100 mL)', guard: function () { tween(S, 'fac', 1, .4); return { info: '5배면 0.210 — 범위 안이지만 끝(0.225)에 가까워요.\n가운데에 오는 배수가 더 좋아요.' }; } },
+        { t: '5배 (20 mL → 100 mL)', guard: function () { tween(S, 'fac', 1, .4); return { info: '5배면 0.210 — 범위 안이지만 위 끝(0.225)에\n바짝 붙어요. 끝에서 더 떨어진 배수가 안전해요.' }; } },
         { t: '10배 (10 mL → 100 mL)', ok: true },
         { t: '20배 (5 mL → 100 mL)', bad: '20배면 0.053 — 가장 묽은 5 ppm(0.075)보다\n아래로 벗어나요.' }
       ],
       run: function () {
         tween(S, 'fac', 1, .5);
-        say('10배면 0.105 — 표준 범위 한가운데예요.\n미지 원액 10 mL를 100 mL로.', 'ok');
+        say('10배면 0.105 — 표준 범위 안이에요.\n미지 원액 10 mL를 100 mL로.', 'ok');
         return wait(2600).then(function () { tween(S, 'pan', 0, .5); return tween(S, 'pick', 1, .5); });
       }
     },
@@ -163,7 +165,7 @@
       run: function () {
         S.pickSel = 1;
         say('0에서 10 mL 눈금까지 한 번에 재는\n메스피펫 10 mL예요. 필러를 끼워요.', 'ok');
-        return wait(1600).then(function () { tween(S, 'pick', 0, .5); return tween(S.rg, 'show', 1, .6); });
+        return wait(1600).then(function () { tween(S, 'pick', 0, .5); camTo('dip', 1); return tween(S.rg, 'show', 1, .8); });
       }
     },
     {
@@ -175,23 +177,23 @@
         { t: '정제수로만', bad: '물이 남아 미지 원액이 묽어져요.\n옮길 용액으로 헹궈요.' }
       ],
       run: function () {
-        return A.to(STK, RY_DIP, .7)
-          .then(function () { S.rg.tag = 'A'; return wait(900); })
-          .then(function () { S.stock -= 2; return A.suck(330, 1.2); })
+        say('미지 원액을 조금만 빨아올려요.', 'ok');
+        return A.to(STK, RY_DIP, .55)
+          .then(function () { S.rg.tag = 'A'; return wait(120); })
+          .then(function () { S.stock -= 2; return A.suck(330, .6); })
           .then(function () { return A.to(STK, RY_UP, .5); })
-          .then(function () { say('피펫을 눕혀 돌리며\n안쪽 벽을 미지 원액으로 적셔요.', 'ok'); return tween(S.rg, 'rot', -62, .9); })
-          .then(function () { return tween(S.rg, 'rot', -50, .45); }).then(function () { return tween(S.rg, 'rot', -66, .45); })
-          .then(function () { return tween(S.rg, 'rot', 0, .8); })
-          .then(function () { return A.to(WST, RY_WIN, 1); })
-          .then(function () { S.waste += 2; return A.give(EMPTY, 1, [WST, TY - 30], 0); })
-          .then(function () { return A.to(STK, RY_UP, 1); });
+          .then(function () { camTo('tilt', .6); wait(350).then(function () { say('피펫을 눕혀 돌리며\n안쪽 벽을 미지 원액으로 적셔요.', 'ok'); }); return tween(S.rg, 'rot', -64, .75); })
+          .then(function () { return tween(S.rg, 'rot', -52, .35); })
+          .then(function () { camTo('dip', .5); return tween(S.rg, 'rot', 0, .45); })
+          .then(function () { say('헹군 액은 폐액 비커에 버려요.\n2~3번 되풀이해요.', 'ok'); return A.to(WST, RY_WIN, .7); })
+          .then(function () { S.waste += 2; return A.give(EMPTY, .6, [WST, TY - 30], 0); });
       }
     },
     {
       id: 'mark', name: '0 눈금 맞추기', cam: 'mark', setup: function () { held(EMPTY); },
       enter: function () {
-        return A.to(STK, RY_DIP, .7).then(function () { S.stock -= 11; return A.suck(ZERO - 14, 2); })
-          .then(function () { return A.to(STK, RY_UP, .5); })
+        return A.to(STK, RY_DIP, .55).then(function () { S.stock -= 11; return A.suck(ZERO - 14, 1); })
+          .then(function () { return A.to(STK, RY_UP, .4); })
           .then(function () { return A.lensOn(STK + 205, RY_UP + G.JOINT + ZERO, 0, -1); });
       },
       guide: '0 눈금보다 조금 위까지 빨아올렸어요.\n0 눈금은 어떻게 맞출까요?',
@@ -202,14 +204,14 @@
       ],
       run: function () {
         return tween(S.ln, 'eye', 0, .5)
-          .then(function () { say('E를 살짝살짝 — 한 방울씩 내려요.', 'ok'); return A.give(ZERO, 2, [STK, TY - 70], 0); })
-          .then(function () { say('메니스커스 밑면이 0 눈금에 닿았어요.\n여기서부터 10 mL를 내보내요.', 'ok'); return wait(1600); })
+          .then(function () { say('E를 살짝살짝 — 한 방울씩 내려요.', 'ok'); return A.give(ZERO, 1.7, [STK, TY - 70], 0); })
+          .then(function () { say('메니스커스 밑면이 0 눈금에 닿았어요.\n여기서부터 10 mL를 내보내요.', 'ok'); return wait(1100); })
           .then(function () { return tween(S.ln, 'on', 0, .35); });
       }
     },
     {
       id: 'move', name: '플라스크로 옮기기', cam: 'f', setup: function () { held(ZERO); },
-      enter: function () { return A.to(FX - 8, RY_F, 1.9); },   // v2.2 입구 위로 들어 옮긴 뒤 곧게 내려 목 안으로
+      enter: function () { return A.to(FX - 8, RY_F, 1.4); },   // v2.2 입구 위로 들어 옮긴 뒤 곧게 내려 목 안으로
       guide: '「미지」 100 mL 플라스크 입구예요.\n0 눈금에서 10 mL를 어떻게 넣을까요?',
       ch: [
         { t: '플라스크 위 공중에서 E로', bad: '공중에서 떨어뜨리면 튀어서\n양이 줄어요. 끝을 목 벽에 대요.' },
@@ -217,16 +219,17 @@
         { t: 'E를 끝까지 눌러 다 내보내기', bad: '눈금은 10 mL에서 끝나요. 끝까지 내보내면\n10 mL보다 많이 들어가요. 10 눈금에서 멈춰요.' }
       ],
       run: function () {
-        return camTo('z', 1)
+        say('끝을 목 안쪽 벽에 대요.', 'ok');
+        return camTo('z', .7)
           .then(function () { return A.lensOn(FX + 190, RY_F + G.JOINT + TEN, 10, 0); })
           .then(function () {
             say('끝을 벽에 댄 채 E로 내려요.\n밑면이 10 눈금에 닿으면 멈춰요.', 'ok');
-            tween(S, 'fv', 10, 3.4);
-            return A.give(TEN, 3.4, [FX - 26, TY - 10], 1);
+            tween(S, 'fv', 10, 2.4);
+            return A.give(TEN, 2.4, [FX - 26, TY - 10], 1);
           })
-          .then(function () { say('메니스커스 밑면이 10 mL 눈금에 닿았어요.\n미지 원액 10 mL가 들어갔어요.', 'ok'); return wait(1900); })
+          .then(function () { say('메니스커스 밑면이 10 mL 눈금에 닿았어요.\n미지 원액 10 mL가 들어갔어요.', 'ok'); return wait(1000); })
           .then(function () { return tween(S.ln, 'on', 0, .35); })
-          .then(function () { tween(S, 'nk', 1, .4); return mv(S.rg, { y: RY_UP - 200, show: 0 }, .8); });
+          .then(function () { tween(S, 'nk', 1, .4); return mv(S.rg, { y: RY_UP - 200, show: 0 }, .6); });
       }
     },
     {
@@ -241,13 +244,13 @@
         var x = FX + 5;
         S.bk.sx = x + 150; S.bk.sy = MOUTH - 60; S.bk.k = 0; tween(S.bk, 'show', 1, .4);
         say('비커로 정제수를 부어요.\n병목 아래까지만 채워요.', 'ok');
-        return mv(S.bk, { sx: x + 26 }, .9)
-          .then(function () { return mv(S.bk, { sx: x, sy: MOUTH - 30, k: 1 }, .7); })
-          .then(function () { S.bk.on = 1; tween(S, 'pour', 1, .25); return tween(S, 'fv', BEAK, 2.8); })
+        return mv(S.bk, { sx: x + 26 }, .55)
+          .then(function () { return mv(S.bk, { sx: x, sy: MOUTH - 30, k: 1 }, .6); })
+          .then(function () { S.bk.on = 1; tween(S, 'pour', 1, .25); return tween(S, 'fv', BEAK, 1.8); })
           .then(function () { tween(S.bk, 'k', .6, .4); return tween(S, 'pour', 0, .2); })
           .then(function () { S.bk.on = 0; return mv(S.bk, { sx: x + 26, sy: MOUTH - 60 }, .4); })
-          .then(function () { say('병목 아래까지 찼어요.\n비커는 여기까지예요.', 'ok'); return mv(S.bk, { sx: x + 190, k: 0, show: 0 }, .8); })
-          .then(function () { return wait(700); });
+          .then(function () { say('병목 아래까지 찼어요.\n비커는 여기까지예요.', 'ok'); return mv(S.bk, { sx: x + 190, k: 0, show: 0 }, .6); })
+          .then(function () { return wait(300); });
       }
     },
     {
@@ -255,20 +258,21 @@
       guide: '병목 안쪽에 미지 원액이 묻어 있어요.\n표선까지는 어떻게 채울까요?',
       ch: [
         { t: '비커로 마저 붓기', bad: '병목은 좁아 금세 표선을 넘어요.\n병목부터는 세척병을 써요.' },
-        { t: '세척병으로 병목을 씻어 내리고 마지막은 한 방울씩', ok: true },
+        { t: '세척병으로 씻어 내리고 끝은 한 방울씩', ok: true },
         { t: '표선을 조금 넘겨도 괜찮아요', bad: '표선을 넘으면 묽어져\n처음부터 다시 만들어요.' }
       ],
       run: function () {
         var p = wbAt(); S.wb.x = p.x + 180; S.wb.y = p.y; S.wb.rot = 0; tween(S.wb, 'show', 1, .4);
-        return mv(S.wb, { x: p.x, y: p.y, rot: WROT }, 1)
+        say('비커는 내려놓고 세척병을 들어요.', 'ok');
+        return mv(S.wb, { x: p.x, y: p.y, rot: WROT }, .7)
           .then(function () {
             say('이제부터 세척병이에요. 병목에 묻은\n원액을 씻어 내려 모두 녹여 넣어요.', 'ok');
-            S.wb.sq = 1; tween(S, 'stream', 1, .3); tween(S, 'nk', 0, 2.4); return tween(S, 'fv', 97.5, 2.8);
+            S.wb.sq = 1; tween(S, 'stream', 1, .3); tween(S, 'nk', 0, 1.6); return tween(S, 'fv', 99.3, 1.9);
           })
           .then(function () { S.wb.sq = 0; return tween(S, 'stream', 0, .25); })
-          .then(function () { tween(S, 'ring', 1, .3); tween(S, 'fln', 1, .4); say('마지막은 눈을 표선 높이에 두고\n한 방울씩.', 'ok'); return A.drip(3, 100); })
-          .then(function () { say('밑면이 표선에 닿았어요.', 'ok'); return wait(1300); })
-          .then(function () { tween(S, 'fln', 0, .35); tween(S, 'ring', 0, .3); return mv(S.wb, { x: S.wb.x + 200, show: 0 }, .8); });
+          .then(function () { camTo('fl', .7); tween(S, 'ring', 1, .3); tween(S, 'fln', 1, .4); say('마지막은 눈을 표선 높이에 두고\n한 방울씩.', 'ok'); return A.drip(3, 100); })
+          .then(function () { say('밑면이 표선에 닿았어요.', 'ok'); return wait(900); })
+          .then(function () { tween(S, 'fln', 0, .35); tween(S, 'ring', 0, .3); return mv(S.wb, { x: S.wb.x + 200, show: 0 }, .6); });
       }
     },
     {
@@ -277,13 +281,15 @@
       ch: [
         { t: '마개 없이 흔들기', bad: '마개 없이 흔들면 넘쳐 나와요.\n마개부터 닫아요.' },
         { t: '마개 닫고 한 번만 뒤집기', bad: '한 번으로는 아래 진한 층이 남아요.\n여러 번 뒤집어요.' },
-        { t: '마개 누르고 여러 번 뒤집기', ok: true }
+        { t: '마개 누르고 여러\u00a0번 뒤집기', ok: true }
       ],
       run: function () {
-        tween(S, 'stop', 1, .3);
+        say('마개를 닫고, 누른 채\n여러 번 뒤집었다 세워요.', 'ok');
+        tween(S, 'stop', 1, .3); S.press = 0;
         return tween(S, 'lift', 0, .7, easeOut)
+          .then(function () { return tween(S, 'press', 1, .3); })
           .then(function () { tween(S, 'strat', 0, 3.4); return A.invert(); }).then(A.invert).then(A.invert)
-          .then(function () { say('10배 희석한 미지시료 완성 —\n이 용액을 셀에 담아 측정해요.', 'ok'); return wait(2200); });
+          .then(function () { tween(S, 'press', 0, .3); say('10배 희석한 미지시료 완성 —\n이 용액을 셀에 담아 측정해요.', 'ok'); return wait(2200); });
       }
     }
   ];
@@ -301,25 +307,28 @@
       panel: [370, 140, 1230, 820],
       stock: [20, -150, 780, 840],
       dip: [0, 300, 640, 860],
-      mark: [110, 110, 640, 520],
+      mark: [60, 30, 640, 520],
+      tilt: [130, -150, 930, 390],   // v2.5 공세척에서 피펫을 눕혀 돌리는 동안 — 피펫이 화면 위로 나가 보이지 않았다
       f: [FX - 230, 290, FX + 230, 850],
       z: [FX - 190, 200, FX + 330, 600],          // v2 F: 10 mL 눈금 확대경 + 피펫 끝(목 안)
       water: [FX - 240, 300, FX + 440, 860],
+      fl: [FX - 370, 285, FX + 440, 860],         // v2.7 표선 확대경은 왼쪽 — 오른쪽 세척병을 가리지 않게
       pour: [FX - 260, 235, FX + 440, 860],
-      mix: [FX - 250, 320, FX + 250, 860],
-      clear: [40, 200, 1300, 860]
+      mix: [FX - 270, 200, FX + 270, 870],   // v2.9 뒤집을 때 들어 올리므로 위까지
+      clear: [40, 230, 1300, 860]
     }, {   // 세로 화면(390×844 · 820×1180)용 — 주인공을 좁게 잡아 무대 폭을 채운다
       stock: [90, 330, 600, 860],
       dip: [130, 360, 630, 860],
-      mark: [180, 80, 620, 510],
+      mark: [60, 30, 640, 510],
       f: [FX - 120, 300, FX + 120, 845],
       z: [FX - 60, 210, FX + 330, 580],
       water: [FX - 80, 290, FX + 360, 850],
+      fl: [FX - 360, 270, FX + 330, 850],         // v2.9 세척병까지 다 보이게
       pour: [FX - 110, 250, FX + 290, 850],
-      mix: [FX - 200, 380, FX + 200, 860]
+      mix: [FX - 220, 250, FX + 220, 870]
     }),
     home: 'wide',
-    title: { x: 80, y: 20, h: '7 희석', sub: '미지 원액 1.050 → 10배 희석(10 mL → 100 mL)' },
+    title: { x: 80, y: 20, h: '7 희석', sub: '미지 원액 1.050 → 10배 희석(10 mL → 100 mL)', end: { x: 80, y: 330 } },
     done: {
       label: '희석 완료',
       sub: function (miss) { return '실수 ' + miss + '번 · 미지 원액 10 mL → 100 mL (10배)'; },

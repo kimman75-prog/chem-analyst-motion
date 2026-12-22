@@ -15,7 +15,7 @@
   var FO = function (i) { return { x: FX[i], y: TY, s: FS }; };
   var MOUTH = G.flaskTopY(FO(0)), MARK = G.flaskMarkY(FO(0));
   var WS = .9, WROT = -28;
-  var NEAR = 97.2;   // 세척병으로 병목을 씻으며 채우는 끝(표선 아래)
+  var NEAR = 99.3;   // 세척병으로 병목을 씻으며 채우는 끝(표선 아래)
   var BEAK = G.volOfH(74);   // v2.4 비커로 붓는 끝(병목 바로 아래)
 
   var S;
@@ -47,12 +47,15 @@
     FX.forEach(function (x, i) {
       var o = { id: 'mkF' + i, x: 0, y: 0, s: FS, vol: S.vol[i], ppm: ppmOf(i), strat: S.strat[i], label: G.aboveBand(TY - 40) > .5 ? PPM[i] + ' ppm' : '', sub: '원액 ' + ML[i].toFixed(1) + ' mL', vlab: G.aboveBand(TY - 10) > .5,   // v2 F: 자막 띠 밑이면 라벨·「100 mL」 생략
        
-        stopper: S.stop[i], lift: S.lift[i], ring: i === 0 ? S.ring : 0 };
-      var cy = -200, tf = 'translate(' + x + ' ' + TY + ')' + (i === 0 && S.ang ? ' rotate(' + r1(S.ang) + ' 0 ' + cy + ')' : '');
-      s += '<g transform="' + tf + '">' + G.flask(o);
+        stopper: S.stop[i], lift: S.lift[i], ring: i === 0 ? S.ring : 0, tilt: i === 0 ? S.ang : 0, press: i === 0 ? S.press || 0 : 0 };
+      var cy = -200, up = i === 0 ? 110 * (1 - Math.cos(S.ang * Math.PI / 180)) / 2 : 0, tf = 'translate(' + x + ' ' + r1(TY - up) + ')' + (i === 0 && S.ang ? ' rotate(' + r1(S.ang) + ' 0 ' + cy + ')' : '');
+      var op = i ? r2(G.edge(x - 88, x + 88) * (1 - Math.min(1, Math.abs(S.ang) / 30)) * (i === S.at + 1 && S.wb.show > .01 ? 1 - S.wb.show : 1)) : 1;   // v2.9 뒤집는 동안 옆 플라스크는 감추고, 세척병이 앞을 가리는 옆 플라스크는 흐리게   // v2.9 옆 플라스크가 화면 가장자리에서 잘리면 감춘다
+      if (op < .01) return;
+      s += '<g opacity="' + op + '"><g transform="' + tf + '">' + G.flask(o);
       if (S.vol[i] < 4 && !(i === 0 && S.ang)) s += '<ellipse cx="0" cy="-8" rx="' + r1(20 + 14 * ML[i]) + '" ry="' + r1(3.5 + 1.6 * ML[i]) + '" fill="' + G.kmno4(1000).d + '" opacity=".9"/>';
       s += '</g>';
       if (!(i === 0 && S.ang)) s += G.neckDrops(FO(i), S.nk[i]);
+      s += '</g>';
     });
     G.put($('mkFl'), s);
     // 물줄기 · 물방울
@@ -71,22 +74,23 @@
     G.put($('mkWater'), w);
     G.put($('mkBk'), S.bk.show > .01 ? '<g opacity="' + r2(S.bk.show) + '">' + G.pourBeaker({ sx: S.bk.sx, sy: S.bk.sy, k: S.bk.k, vol: S.bk.vol }) + '</g>' : '');
     G.put($('mkWb'), S.wb.show > .01 ? '<g opacity="' + r2(S.wb.show) + '">' + G.wash({ x: S.wb.x, y: S.wb.y, s: WS, rot: S.wb.rot, sq: S.wb.sq }) +
-      (S.wb.sq > .05 ? '<g fill="none" stroke="#4f57a8" stroke-width="4" stroke-linecap="round" opacity="' + r2(S.wb.sq) + '" transform="translate(' + r1(S.wb.x) + ' ' + r1(S.wb.y - 120) + ') rotate(' + S.wb.rot + ')"><path d="M-112 0 H-86 M-94 -8 L-86 0 L-94 8"/><path d="M112 0 H86 M94 -8 L86 0 L94 8"/></g>' : '') + '</g>' : '');
+      (S.wb.sq > .05 ? '<g fill="none" stroke="#4f57a8" stroke-width="4" stroke-linecap="round" opacity="' + r2(S.wb.sq) + '" transform="translate(' + r1(S.wb.x) + ' ' + r1(S.wb.y) + ') rotate(' + r1(S.wb.rot) + ') translate(0 ' + r1(-160 * WS) + ')"><path d="M-112 0 H-86 M-94 -8 L-86 0 L-94 8"/><path d="M112 0 H86 M94 -8 L86 0 L94 8"/></g>' : '') + '</g>' : '');
     // 확대경(플라스크 0 목 · 표선)
     var dmm = G.hOfVol(S.vol[0]) - 140;
-    G.put($('mkLens'), S.ln.on > .01 ? '<g opacity="' + r2(S.ln.on) + '">' + G.lens({ id: 'mkL', x: FX[0] + 270, y: MARK, r: 124, mode: 'flask', dmm: dmm, col: G.kmno4(ppmOf(0) * (S.strat[0] > .5 ? .6 : 1)), eye: S.ln.eye, title: '표선 확대', lx: FX[0], ly: MARK }) + '</g>' : '');
+    G.put($('mkLens'), S.ln.on > .01 ? '<g opacity="' + r2(S.ln.on) + '">' + G.lens({ id: 'mkL', x: FX[0] - 262, y: MARK, r: 124, mode: 'flask', dmm: dmm, col: G.kmno4(ppmOf(0) * (S.strat[0] > .5 ? .6 : 1)), eye: S.ln.eye, title: '표선 확대', lx: FX[0], ly: MARK }) + '</g>' : '');
     var c = '';
-    if (S.cmp > .01) FX.forEach(function (x, i) { c += '<g opacity="' + r2(S.cmp) + '">' + G.chip(x, TY + 44, PPM[i] + ' ppm · 원액 ' + ML[i].toFixed(1) + ' mL → 100 mL', { size: 19 }) + '</g>'; });
+    if (S.cmp > .01) FX.forEach(function (x, i) { c += '<g opacity="' + r2(S.cmp) + '">' + G.chip(x, TY + 44, '원액 ' + ML[i].toFixed(1) + ' mL → 100 mL', { size: 19 }) + '</g>'; });
     G.put($('mkCmp'), c);
   }
 
   // ───────────────────────────── 동작 조각
   var A = {
     wbTo: function (i, sec) { var p = wbAt(i); S.at = i; return mv(S.wb, { x: p.x, y: p.y, rot: WROT }, sec || 1); },
-    pour: function (i, sec) {   // v2.4 비커로 플라스크 i 에 병목 아래까지 붓기
+    pour: function (i, sec, q) {   // q = 준비 동작 빠르기(둘째·셋째는 .55)
+      q = q || 1;   // v2.4 비커로 플라스크 i 에 병목 아래까지 붓기
       var x = FX[i] + 5;
-      return mv(S.bk, { sx: x + 26, sy: MOUTH - 60 }, .8)
-        .then(function () { S.at = i; S.bk.v0 = S.bk.vol; S.bk.f0 = S.vol[i]; return mv(S.bk, { sx: x, sy: MOUTH - 30, k: 1 }, .7); })
+      return mv(S.bk, { sx: x + 26, sy: MOUTH - 60 }, .8 * q)
+        .then(function () { S.at = i; S.bk.v0 = S.bk.vol; S.bk.f0 = S.vol[i]; return mv(S.bk, { sx: x, sy: MOUTH - 30, k: 1 }, .7 * q); })
         .then(function () { S.bk.on = i; tween(S, 'pour', 1, .25); return tween(S.vol, i, BEAK, sec || 2.6, easeIO); })
         .then(function () { S.bk.vol = S.bk.v0 - (S.vol[i] - S.bk.f0); S.bk.on = -1; tween(S.bk, 'k', .6, .4); return tween(S, 'pour', 0, .2); })
         .then(function () { return mv(S.bk, { sx: x + 26, sy: MOUTH - 60 }, .4); });
@@ -104,7 +108,7 @@
       })(k);
       return p;
     },
-    invert: function () { return tween(S, 'ang', 180, .75, easeIO).then(function () { return wait(150); }).then(function () { return tween(S, 'ang', 0, .75, easeIO); }); }
+    invert: function () { return tween(S, 'ang', 180, .65, easeIO).then(function () { return wait(120); }).then(function () { return tween(S, 'ang', 0, .65, easeIO); }); }
   };
   function setVol(v) { S.vol = [v, v, v]; S.nk = [0, 0, 0]; }
   var BAD_EYE = '눈이 표선 높이에 있지 않으면\n시차 때문에 표선을 잘못 맞춰요.';
@@ -123,8 +127,8 @@
         S.bk.sx = FX[0] + 150; S.bk.sy = MOUTH - 60; S.bk.k = 0;
         tween(S.bk, 'show', 1, .4); say('비커로 정제수를 부어요.\n병목 아래까지만 채워요.', 'ok');
         return camTo('p0', .9).then(function () { return A.pour(0, 2.8); })
-          .then(function () { camTo('p1', .8); return A.pour(1, 1.8); })
-          .then(function () { camTo('p2', .8); return A.pour(2, 1.8); })
+          .then(function () { camTo('p1', .6); return A.pour(1, 1.1, .55); })
+          .then(function () { camTo('p2', .6); return A.pour(2, 1.1, .55); })
           .then(function () { say('세 플라스크 모두 병목 아래까지 채웠어요.\n비커는 여기까지예요.', 'ok'); return mv(S.bk, { sx: S.bk.sx + 160, k: 0, show: 0 }, .8); })
           .then(function () { return wait(900); });
       }
@@ -140,13 +144,14 @@
       run: function () {
         var p0 = wbAt(0); S.wb.x = p0.x + 160; S.wb.y = p0.y; S.wb.rot = 0; S.wb.show = 0;
         tween(S.wb, 'show', 1, .4);
-        return A.wbTo(0, 1)
-          .then(function () { say('이제부터 세척병이에요. 병목에 묻은\n원액을 씻어 내려 모두 녹여 넣어요.', 'ok'); return A.rinse(0, 3); })
-          .then(function () { return camTo('row', .8); })
-          .then(function () { return A.wbTo(1, .7); }).then(function () { return A.rinse(1, 1.5); })
-          .then(function () { return A.wbTo(2, .7); }).then(function () { return A.rinse(2, 1.5); })
-          .then(function () { say('세 플라스크 모두 표선 조금 아래까지 채웠어요.', 'ok'); return A.wbTo(0, 1.1); })
-          .then(function () { return wait(600); });
+        say('비커는 내려놓고 세척병을 들어요.', 'ok');
+        return A.wbTo(0, .7)
+          .then(function () { say('이제부터 세척병이에요. 병목에 묻은\n원액을 씻어 내려 모두 녹여 넣어요.', 'ok'); return A.rinse(0, 1.8); })
+          .then(function () { return camTo('row', .5); })
+          .then(function () { return A.wbTo(1, .35); }).then(function () { return A.rinse(1, .6); })
+          .then(function () { return A.wbTo(2, .35); }).then(function () { return A.rinse(2, .6); })
+          .then(function () { say('세 플라스크 모두 표선 조금 아래까지 채웠어요.', 'ok'); return A.wbTo(0, .6); })
+          .then(function () { return wait(300); });
       }
     },
     {
@@ -160,27 +165,26 @@
       run: function () {
         tween(S, 'ring', 1, .4);
         say('한 방울씩 떨어뜨리며\n표선에 다가가요.', 'ok');
-        return A.drip(0, 4, 99.5).then(function () { return wait(500); });
+        return A.drip(0, 4, 99.7).then(function () { return wait(500); });
       }
     },
     {
-      id: 'eye', name: '눈높이·메니스커스', cam: 'neck', setup: function () { setVol(NEAR); S.vol[0] = 99.5; S.ring = 1; S.wb.show = 1; var p = wbAt(0); S.wb.x = p.x; S.wb.y = p.y; S.wb.rot = WROT; },
-      enter: function () { S.ln.eye = -1; return tween(S.ln, 'on', 1, .45); },
+      id: 'eye', name: '눈높이·메니스커스', cam: 'neck', setup: function () { setVol(NEAR); S.vol[0] = 99.7; S.ring = 1; S.wb.show = 1; var p = wbAt(0); S.wb.x = p.x; S.wb.y = p.y; S.wb.rot = WROT; },
+      enter: function () { S.ln.eye = -1; tween(S.wb, 'show', 0, .35); return tween(S.ln, 'on', 1, .45); },
       guide: '거의 다 찼어요.\n표선에 맞았는지 어떻게 볼까요?',
       ch: [
         { t: '위에서 내려다보기', guard: function () { tween(S.ln, 'eye', -1, .4); return { bad: BAD_EYE }; } },
-        { t: '메니스커스 윗가장자리를 표선에', guard: function () { tween(S.ln, 'eye', 0, .4); return { bad: '윗가장자리에 맞추면 물이 모자라요.\n오목한 밑면을 표선에 맞춰요.' }; } },
+        { t: '메니스커스 윗가장자리를 표선에', guard: function () { tween(S.ln, 'eye', 0, .4); tween(S.vol, 0, G.volOfH(138.8), .6); return { bad: '윗가장자리에 맞추면 물이 모자라요.\n오목한 밑면을 표선에 맞춰요.' }; } },
         { t: '눈을 표선 높이에 — 밑면이 표선에', ok: true }
       ],
       run: function () {
+        tween(S.wb, 'show', 1, .4); camTo('neckw', .5);
         return tween(S.ln, 'eye', 0, .5)
-          .then(function () { say('눈을 표선 높이에 두고\n마지막 한 방울.', 'ok'); return A.drip(0, 1, 100); })
-          .then(function () { say('메니스커스 밑면이 표선에 닿았어요.\n딱 100 mL예요.', 'ok'); return wait(1800); })
-          .then(function () { tween(S.ln, 'on', 0, .4); tween(S, 'ring', 0, .4); return camTo('row', 1.1); })
-          .then(function () { say('나머지 두 플라스크도\n같은 방법으로 맞춰요.', 'ok'); return A.wbTo(1, .7); })
-          .then(function () { return A.drip(1, 2, 100); }).then(function () { return A.wbTo(2, .7); })
-          .then(function () { return A.drip(2, 2, 100); })
-          .then(function () { return mv(S.wb, { x: 1560, y: TY, rot: 0, show: 0 }, .9); });
+          .then(function () { say('눈을 표선 높이에 두고\n한 방울씩 더해요.', 'ok'); return A.drip(0, 2, 100); })
+          .then(function () { say('메니스커스 밑면이 표선에 닿았어요.\n딱 100 mL예요.', 'ok'); return wait(1100); })
+          .then(function () { tween(S.ln, 'on', 0, .3); tween(S, 'ring', 0, .3); tween(S.wb, 'show', 0, .3); say('나머지 두 플라스크도\n같은 방법으로 맞춰요.', 'ok'); return camTo('row', .6); })
+          .then(function () { tween(S.vol, 1, 100, .5); return tween(S.vol, 2, 100, .5); })   // v2.9 같은 동작은 되풀이해 보여 주지 않고 결과만
+          .then(function () { return wait(600); });
       }
     },
     {
@@ -192,6 +196,7 @@
         { t: '마개 없이 살살 흔들기', bad: '흔들면 입구로 넘쳐 나와요.\n마개부터 닫아요.' }
       ],
       run: function () {
+        say('마개를 끼워요.', 'ok');
         tween(S.stop, 0, 1, .3);
         return tween(S.lift, 0, 0, .8, easeOut)
           .then(function () { say('마개를 꼭 닫고\n뒤집을 때는 손가락으로 눌러 잡아요.', 'ok'); [1, 2].forEach(function (i) { tween(S.stop, i, 1, .3); tween(S.lift, i, 0, .8, easeOut); }); return wait(1500); });
@@ -203,13 +208,13 @@
       ch: [
         { t: '유리막대를 넣어 젓기', bad: '막대에 묻어 나가 양이 줄어요.\n표선을 맞춘 뒤엔 뒤집어 섞어요.' },
         { t: '한두 번 흔들고 끝', bad: '아래 진한 층이 남아\n농도가 고르지 않아요. 여러 번 뒤집어요.' },
-        { t: '뒤집었다 세우기를 여러 번', ok: true }
+        { t: '뒤집었다 세우기를 여러\u00a0번', ok: true }
       ],
       run: function () {
         say('마개를 누른 채 뒤집었다 세우기 —\n여러 번 되풀이해요.', 'ok');
-        tween(S.strat, 0, 0, 3.6, easeIO);
-        return A.invert().then(A.invert).then(A.invert)
-          .then(function () { say('위아래 색이 고르게 됐어요.\n나머지도 같은 방법으로 섞어요.', 'ok'); tween(S.strat, 1, 0, 1.2); tween(S.strat, 2, 0, 1.2); return wait(1700); });
+        S.press = 0; tween(S, 'press', 1, .3); tween(S.strat, 0, 0, 2.6, easeIO);
+        return wait(200).then(A.invert).then(A.invert)
+          .then(function () { tween(S, 'press', 0, .3); say('위아래 색이 고르게 됐어요.\n나머지도 같은 방법으로 섞어요.', 'ok'); tween(S.strat, 1, 0, .9); tween(S.strat, 2, 0, 1.2); return wait(1700); });
       }
     },
     {
@@ -233,10 +238,11 @@
     row: [370, 300, 1350, 880],
     f0: [FX[0] - 250, 270, FX[0] + 480, 860],                // 플라스크 + 세척병
     p0: [370, 215, 1470, 880], p1: [370, 215, 1470, 880], p2: [370, 215, 1470, 880],   // v2.4 비커로 붓기
-    f0z: [FX[0] - 240, 360, FX[0] + 240, 860],
-    neck: [FX[0] - 150, MARK - 190, FX[0] + 420, MARK + 230], // 목·표선 + 확대경
-    mix: [FX[0] - 270, 370, FX[0] + 270, 860],
-    clear: [370, 300, 1350, 880]
+    f0z: [400, 270, 1320, 870],                            // v2.5 세 플라스크가 다 보이게(15 ppm 이 화면 밖으로 잘렸다)
+    neck: [FX[0] - 415, MARK - 190, FX[0] + 420, MARK + 230],
+    neckw: [FX[0] - 415, MARK - 190, FX[0] + 420, MARK + 230], // 목·표선 + 확대경
+    mix: [330, 210, 1370, 875],   // v2.9 뒤집을 때 들어 올리므로 위까지
+    clear: [370, 130, 1350, 880]
   };
   // 세로 화면(390×844 · 820×1180)용 상자 — 없는 이름은 가로 상자 그대로
   var PORT = {
@@ -244,8 +250,9 @@
     f0: [FX[0] - 100, 260, FX[0] + 400, 860],
     p0: [FX[0] - 110, 215, FX[0] + 290, 870], p1: [FX[1] - 110, 215, FX[1] + 290, 870], p2: [FX[2] - 110, 215, FX[2] + 290, 870],
     f0z: [FX[0] - 120, 380, FX[0] + 120, 860],
-    neck: [FX[0] - 40, MARK - 190, FX[0] + 420, MARK + 230],
-    mix: [FX[0] - 220, 360, FX[0] + 220, 860]
+    neck: [FX[0] - 400, MARK - 190, FX[0] + 110, MARK + 230],
+    neckw: [FX[0] - 395, MARK - 200, FX[0] + 385, MARK + 340],   // v2.9 세척병까지 다 보이게
+    mix: [FX[0] - 230, 240, FX[0] + 230, 870]
   };
 
   MG.scene({
@@ -258,7 +265,7 @@
     svg: SVG,
     cams: G.cams(CAMS, PORT),
     home: 'wide',
-    title: { x: 330, y: 170, h: '2 표선 맞추기', sub: '정제수로 100 mL · 마개 닫고 뒤집어 섞기' },
+    title: { x: 330, y: 170, h: '2 표선 맞추기', sub: '정제수로 100 mL · 마개 닫고 뒤집어 섞기', end: { x: 380, y: 215 } },
     done: {
       label: '표선 맞추기 완료',
       sub: function (miss) { return '실수 ' + miss + '번 · 5 · 10 · 15 ppm 표준용액 100 mL'; },

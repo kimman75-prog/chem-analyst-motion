@@ -40,16 +40,17 @@
   // ───────────────────────────── 분광광도계(정면) — 기본 자리: 몸체 x 260–1340 · y 330–770, 셀칸 가운데 x 1070
   var KEYS = {};
   (function () {
-    var cx = [838, 990, 1142], kw = 140, kh = 58;
-    [['ZERO', 0, 394], ['READ', 1, 394], ['ESC', 2, 394],
-     ['7', 0, 466], ['8', 1, 466], ['9', 2, 466],
-     ['4', 0, 536], ['5', 1, 536], ['6', 2, 536],
-     ['1', 0, 606], ['2', 1, 606], ['3', 2, 606],
-     ['dot', 0, 676], ['0', 1, 676], ['ENT', 2, 676]].forEach(function (k) {
-      KEYS[k[0]] = { x: cx[k[1]], y: k[2], w: kw, h: kh, cx: cx[k[1]] + kw / 2, cy: k[2] + kh / 2 };
+    var cx = [838, 952, 1066, 1180], kw = 101, kh = 58;   // v2.9 3D 기계와 같은 배열(4줄 · ▲▼ · 아래 ENTER)
+    [['7', 0, 394], ['8', 1, 394], ['9', 2, 394], ['ESC', 3, 394],
+     ['4', 0, 466], ['5', 1, 466], ['6', 2, 466], ['ZERO', 3, 466],
+     ['1', 0, 536], ['2', 1, 536], ['3', 2, 536], ['READ', 3, 536],
+     ['0', 0, 606], ['dot', 1, 606], ['up', 2, 606], ['dn', 3, 606],
+     ['ENT', 0, 676, 443]].forEach(function (k) {
+      var w = k[3] || kw;
+      KEYS[k[0]] = { x: cx[k[1]], y: k[2], w: w, h: kh, cx: cx[k[1]] + w / 2, cy: k[2] + kh / 2 };
     });
   })();
-  var KEYLAB = { dot: '.', ENT: 'ENTER' };
+  var KEYLAB = { dot: '.', ENT: 'ENTER', up: '▲', dn: '▼' };
   var SLOT = { x: 1070, top: 330 };   // 셀칸 입구(셀이 이 x 로 내려간다)
 
   function key(name) {
@@ -162,7 +163,7 @@
     o.push('<rect x="-26" y="-212" width="52" height="208" rx="3" fill="none" stroke="#c9cdec" stroke-width="1.2"/>');
     o.push('<rect x="-30" y="-9" width="60" height="9" rx="3" fill="#dfe2f5" stroke="' + LAV + '" stroke-width="2"/>');
     o.push('<g id="' + id + 'Fr" opacity="' + (opt.frost ? 1 : 0) + '"><rect x="-28.5" y="-214.5" width="57" height="205" rx="4" fill="url(#spFrost)" opacity=".5"/>' +
-      '<path d="M-12 -196 H10 M4 -202 L12 -196 L4 -190" fill="none" stroke="#8a90c8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g>');
+      '<path d="M-9 -205 L11 -195 L-9 -185 Z" fill="#4f57a8" stroke="#4f57a8" stroke-width="2" stroke-linejoin="round"/></g>');
     o.push('<g id="' + id + 'Bu" opacity="0"><circle cx="-10" cy="-22" r="6" fill="#fff" stroke="#8f97cf" stroke-width="1.6"/><circle cx="10" cy="-34" r="4.6" fill="#fff" stroke="#8f97cf" stroke-width="1.6"/><circle cx="-2" cy="-52" r="3.6" fill="#fff" stroke="#8f97cf" stroke-width="1.6"/></g>');
     o.push('<path d="M-19 -200 V-30" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".75"/>');
     o.push('<g id="' + id + 'Dr" opacity="0">' +
@@ -297,7 +298,7 @@
     o.push('<rect x="28" y="' + (cy3 + 14) + '" width="564" height="56" fill="none" stroke="#9aa0cf" stroke-width="2"/>');
     o.push('<path d="M300 ' + (cy3 + 14) + ' V' + (cy3 + 70) + '" stroke="#9aa0cf" stroke-width="1.6"/>');
     o.push(T(44, cy3 + 50, '흡광도', st(16, 800, '#8a90c8')));
-    o.push(T(130, cy3 + 51, '0.105', st(24, 700, '#1a1a1a', 'font-variant-numeric:tabular-nums')));
+    o.push('<g id="shV4b" opacity="0">' + T(130, cy3 + 51, '0.105', st(24, 700, '#1a1a1a', 'font-variant-numeric:tabular-nums')) + '</g>');   // 희석 시료를 재서 최종값을 적은 뒤에만 보인다
     o.push(T(316, cy3 + 50, '농도', st(16, 800, '#8a90c8')));
     o.push(T(560, cy3 + 50, 'ppm', st(17, 700, INK, 'text-anchor:end')));
     k.push(wfield('shV6', 380, cy3 + 51, 110, 24));
@@ -319,6 +320,7 @@
   function write(k, v, text) {
     var t = $(k), R = $(k + 'R'), f = SH[k]; if (!t || !R || !f) return;
     if (text != null && t.textContent !== text) t.textContent = text;
+    if (k === 'shV4' && $('shV4b')) $('shV4b').setAttribute('opacity', v >= 1 ? 1 : 0);
     var anchorMid = t.style.textAnchor === 'middle';
     var x0 = anchorMid ? f.x - f.w / 2 : f.x;
     R.setAttribute('x', r1(x0 - 4)); R.setAttribute('width', r1((f.w + 8) * Math.max(0, Math.min(1, v))));
@@ -371,8 +373,8 @@
   }
 
   // ───────────────────────────── 볼펜(검정) · 자 · 감독 도장(큰 것)
-  function pen(id) {
-    return '<g id="' + id + '" opacity="0"><g transform="rotate(-36)">' +
+  function pen(id, ang) {
+    return '<g id="' + id + '" opacity="0"><g transform="rotate(' + (ang || -36) + ')">' +
       '<rect x="-7" y="-176" width="14" height="150" rx="7" fill="#2b2d3a"/>' +
       '<rect x="-7" y="-186" width="14" height="16" rx="5" fill="#4f57a8"/>' +
       '<rect x="-9" y="-150" width="4" height="60" rx="2" fill="#4f57a8"/>' +

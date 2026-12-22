@@ -19,13 +19,15 @@
   function easeSB(t) { var c1 = .6, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
   function easeBack(t) { var c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
   var tweens = [];
+  // v2.5 연출 시계: tween·wait 는 이 시계로 간다. 동작이 나오는 동안 화면을 누르면 RATE 가 올라 빨리 지나간다(보기가 다시 뜨면 1 로)
+  var VT = 0, RATE = 1.75, BASE = 1.75, waits = [];   // BASE = 기본 빠르기 1.75 · 이미 끝낸 파트를 다시 할 때 2.2(v2.9)
   function tween(o, k, to, sec, ez) {
     tweens = tweens.filter(function (w) { if (w.o === o && w.k === k) { w.res(); return false; } return true; });
     return new Promise(function (res) {
-      tweens.push({ o: o, k: k, a: o[k], b: to, d: Math.max(1, sec * 1000), t0: performance.now(), e: ez || easeIO, res: res });
+      tweens.push({ o: o, k: k, a: o[k], b: to, d: Math.max(1, sec * 1000), t0: VT, e: ez || easeIO, res: res });
     });
   }
-  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function wait(ms) { return new Promise(function (r) { waits.push({ t: VT + ms, r: r }); }); }
   function until(fn) { return new Promise(function (r) { (function chk() { if (fn()) r(); else setTimeout(chk, 60); })(); }); }
   function r1(v) { return Math.round(v * 10) / 10; }
 
@@ -53,7 +55,7 @@
     camName = name; sv.setAttribute('data-cam', name);
     var c = fit(CAM[name]);
     var dist = Math.hypot(c[0] + c[2] / 2 - cam.x - cam.w / 2, c[1] + c[3] / 2 - cam.y - cam.h / 2) + Math.abs(c[2] - cam.w) * .5;
-    if (sec == null) sec = Math.max(.8, Math.min(1.6, .8 + dist / 1500));
+    if (sec == null) sec = Math.max(.6, Math.min(1.1, .6 + dist / 2000));   // v2.9 단계 사이 카메라 이동을 짧게
     var ez = c[2] < cam.w * .95 ? easeSB : easeIO;
     return Promise.all([tween(cam, 'x', c[0], sec, ez), tween(cam, 'y', c[1], sec, ez), tween(cam, 'w', c[2], sec, ez), tween(cam, 'h', c[3], sec, ez)]);
   }
@@ -66,9 +68,15 @@
   // ───────────────────────────── 매 프레임
   var last = performance.now();
   function frame(now) {
-    var dt = Math.min(.05, (now - last) / 1000); last = now;
+    var real = Math.max(0, Math.min(250, now - last)); last = now;
+    var dt = Math.min(.05, real / 1000) * RATE;
+    VT += real * RATE;
+    if (waits.length) {
+      var due = waits.filter(function (w) { return w.t <= VT; });
+      if (due.length) { waits = waits.filter(function (w) { return w.t > VT; }); due.forEach(function (w) { w.r(); }); }
+    }
     tweens = tweens.filter(function (w) {
-      var k = Math.min(1, (now - w.t0) / w.d);
+      var k = Math.min(1, (VT - w.t0) / w.d);
       w.o[w.k] = w.a + (w.b - w.a) * w.e(k);
       if (k >= 1) { w.res(); return false; }
       return true;
@@ -134,6 +142,7 @@
     busy = true;
     Promise.all([camTo(st.cam), st.enter ? st.enter() : null]).then(function () {
       if (my !== runId) return;
+      fast(0);
       say(st.guide);
       showChoices(st);
       busy = false;
@@ -143,10 +152,32 @@
   }
 
   var backT = null;
-  function guideBack() {
+  function guideBack(ms) {   // 틀린 까닭은 두 줄을 다 읽을 만큼 두었다가 물음으로 돌아간다(그 전에 화면을 누르면 바로)
     var bk = idx, m1 = runId;
     clearTimeout(backT);
-    backT = setTimeout(function () { if (m1 === runId && idx === bk && !busy) say(STEPS[bk].guide); }, 2800);
+    backT = setTimeout(function () { backT = null; if (m1 === runId && idx === bk && !busy) say(STEPS[bk].guide); }, ms || 3200);
+  }
+
+  // ───────────────────────────── 빨리 보기(동작이 나오는 동안 화면 누르기)
+  var ffw = document.createElement('div'), ffT = null;
+  ffw.id = 'ffw'; ffw.setAttribute('aria-hidden', 'true'); (document.querySelector('#top .meta') || stageEl).appendChild(ffw);
+  function fast(on) {
+    clearTimeout(ffT);
+    RATE = on ? 3.5 : BASE;
+    ffw.textContent = on ? '빨리 보는 중 »' : BASE > 2 ? (innerWidth < 600 ? '다시 하기 · 조금 빠르게' : '다시 하는 파트라 조금 빠르게 · 누르면 더 빨리 »') : innerWidth < 600 ? '누르면 빨리 »' : '화면을 누르면 빨리 »';
+    ffw.className = on ? 'on act' : '';
+  }
+  var HN = 0;   // v2.9 처음 두 번은 「누르면 빨라져요」를 크게·빨리 보여 준다(작은 알약을 못 보고 기다리기만 했다)
+  function ffHint() { clearTimeout(ffT); var big = HN < 2 && BASE <= 2; if (RATE < 3) ffT = setTimeout(function () { if (busy && RATE < 3) { if (big) { HN++; ffw.textContent = innerWidth < 600 ? '톡 → 빨리 »' : '화면을 톡 누르면 빨라져요 »'; } ffw.className = big ? 'on big' : 'on'; } }, BASE > 2 || big ? 500 : 1600); }
+  stageEl.addEventListener('pointerdown', function (e) {
+    if (!SC || document.body.classList.contains('m-intro') || e.target.closest('button, a, input, iframe')) return;
+    if (busy) { if (idx < STEPS.length) fast(1); return; }
+    if (backT && idx >= 0 && idx < STEPS.length) { clearTimeout(backT); backT = null; say(STEPS[idx].guide); }
+  });
+  /** 맞힌 뒤: 물음은 흐리게, 틀린 까닭이 떠 있었으면 지운다(맞혔는데 빨간 글이 남지 않게) */
+  function settle() {
+    if (capT.classList.contains('bad')) { clearTimeout(capTimer); capT.className = ''; } else capT.classList.add('dim');
+    ffHint();
   }
   function pick(i) {
     if (busy || idx < 0 || idx >= STEPS.length) return;
@@ -159,14 +190,14 @@
       $('miss').classList.remove('bump'); void $('miss').offsetWidth; $('miss').classList.add('bump');
       b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong');
       say((r && r.bad) || c.bad, 'bad');
-      guideBack();
+      guideBack(5200);
       return;
     }
-    busy = true;
+    busy = true; clearTimeout(backT); backT = null;
     var my = runId;
     buttons().forEach(function (x, j) { x.disabled = true; if (j !== i) x.classList.add('dim'); });
     b.classList.add('right');
-    capT.classList.add('dim');
+    settle();
     st.run().then(function () { if (my === runId) go(idx + 1); });
   }
 
@@ -175,14 +206,14 @@
     bad: function (msg) {
       miss++; $('miss').textContent = '실수 ' + miss;
       $('miss').classList.remove('bump'); void $('miss').offsetWidth; $('miss').classList.add('bump');
-      say(msg, 'bad'); guideBack();
+      say(msg, 'bad'); guideBack(5200);
     },
     info: function (msg) { say(msg); guideBack(); },
     ok: function (msg) { say(msg, 'ok'); guideBack(); },
     done: function () {
       if (busy || idx < 0 || idx >= STEPS.length) return;
       busy = true; var my = runId, st = STEPS[idx];
-      clearTimeout(backT); capT.classList.add('dim');
+      clearTimeout(backT); backT = null; settle();
       st.run().then(function () { if (my === runId) go(idx + 1); });
     }
   };
@@ -203,15 +234,15 @@
 
   function finish() {
     var my = runId, wasDemo = demo;
-    busy = true;
+    busy = true; fast(0);
     $('stepName').textContent = SC.done.label;
     chBox.innerHTML = '';
     Promise.resolve(SC.outro ? SC.outro() : camTo(SC.home, 1.6)).then(function () {
       if (my !== runId) return; // 마무리 도중 「처음부터」를 누르면 끝 화면을 덧그리지 않는다
       titleH.textContent = SC.done.label;
       titleS.textContent = SC.done.sub(miss);
+      titleAt(SC.title.end || SC.title);
       tween(E, 'title', 1, .8);
-      say(SC.done.say(miss), 'ok');
       demo = false; $('btnDemo').classList.remove('on');
       var c0 = { x: cam.x, y: cam.y, w: cam.w, h: cam.h }, z = .97;
       tween(cam, 'w', c0.w * z, 4, easeOut); tween(cam, 'h', c0.h * z, 4, easeOut);
@@ -219,7 +250,9 @@
       Array.prototype.forEach.call(prog.children, function (li, i) { setTimeout(function () { li.classList.add('shine'); }, i * 60); });
       // 진행 순서(?run=…)가 있으면 js/menu.js 가 「다음」(큐의 다음 파트 · 마지막이면 처음으로)을 정한다. 없으면 장면의 next.
       var fl = window.MGFlow ? MGFlow.after(SC, wasDemo, scenes) : null;
-      var nx = fl || SC.next;
+      var nx = fl || SC.next, bye = SC.done.say(miss);
+      if (fl) bye = bye.replace(/다음은[^\n]*$/, fl.last ? '고른 파트를 모두 마쳤어요.' : '이어서 「' + fl.name + '」를 해요.');   // v2.9 고른 파트만 이어 할 때 말과 단추가 어긋나지 않게
+      say(bye, 'ok');
       if (!nx) return;
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'ch ch-one';
@@ -237,18 +270,40 @@
     });
   }
 
+  function titleAt(p) { titleH.setAttribute('x', p.x); titleH.setAttribute('y', p.y); titleS.setAttribute('x', p.x + 4); titleS.setAttribute('y', p.y + 50); }
+
+  /** 이미 해 본 파트는 보기 자리를 새로 섞는다(자리를 외워 누르지 않게) — 같은 자리가 세 번 이어지지 않게 */
+  function reshuffle() {
+    var done = []; try { done = JSON.parse(localStorage.getItem('chem_motion_done') || '[]'); } catch (e) { /* 저장 못 쓰면 처음 차례 그대로 */ }
+    BASE = again || done.indexOf(SC.part) >= 0 ? 2.2 : 1.75;   // v2.9 이미 끝낸 파트는 동작을 2.2배로(처음 하는 파트는 1.75배)
+    if (!again && done.indexOf(SC.part) < 0) return;
+    var a = -1, b = -1;
+    STEPS.forEach(function (s) {
+      if (!s.ch || s.ch.length !== 3) return;
+      var ok = 0; s.ch.forEach(function (c, j) { if (c.ok) ok = j; });
+      var rest = s.ch.filter(function (c, j) { return j !== ok; }), right = s.ch[ok];
+      if (Math.random() < .5) rest.reverse();
+      var p; do { p = Math.floor(Math.random() * 3); } while (p === a && p === b);
+      rest.splice(p, 0, right); [0, 1, 2].forEach(function (j) { s.ch[j] = rest[j]; });
+      b = a; a = p;
+    });
+  }
+  var again = false;
+
   /** from = 시작할 단계 번호. 0 이면 여는 화면(제목·콜아웃)부터, 1 이상이면 그 단계의 setup() 으로 상태를 만들고 바로 들어간다 */
   function start(from) {
     from = from > 0 && from < STEPS.length ? from : 0;
     runId++;
     tweens.forEach(function (w) { w.res(); }); tweens = [];
-    clearTimeout(capTimer); clearTimeout(backT);
+    clearTimeout(capTimer); clearTimeout(backT); backT = null; fast(0);
+    reshuffle(); again = true;
     SC.fresh(); E.title = 0; miss = 0; idx = -1; busy = true;
     if (from > 0 && STEPS[from].setup) STEPS[from].setup();
     $('miss').textContent = '실수 0';
     $('stepName').textContent = '';
     chBox.innerHTML = '';
     capT.className = '';
+    titleAt(SC.title);
     titleH.textContent = SC.title.h;
     titleS.textContent = SC.title.sub;
     camSet(from > 0 ? STEPS[from].cam : SC.home);
@@ -299,8 +354,7 @@
     sv.setAttribute('aria-label', SC.label);
     sv.querySelector('defs').insertAdjacentHTML('beforeend', SC.defs || '');
     $('scene').innerHTML = SC.svg || '';
-    titleH.setAttribute('x', SC.title.x); titleH.setAttribute('y', SC.title.y);
-    titleS.setAttribute('x', SC.title.x + 4); titleS.setAttribute('y', SC.title.y + 50);
+    titleAt(SC.title);
     if (SC.mount) SC.mount();
     STEPS.forEach(function () { prog.appendChild(document.createElement('li')); });
     var from = 0, want = q.get('step');

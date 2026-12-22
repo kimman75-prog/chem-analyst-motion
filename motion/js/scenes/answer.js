@@ -5,7 +5,7 @@
  */
 (function (MG) {
   'use strict';
-  if (!MG || !MG.spec || !MG.s3d) { if (window.console) console.warn('answer: js/chem_spectro.js · js/spectro3d_embed.js 가 먼저 실려야 해요'); return; }
+  if (!MG || !MG.spec || !MG.s3d) { if (window.console) console.warn('answer: js/chem_spectro.js · js/spectro3d_embed.js가 먼저 실려야 해요'); return; }
 
   var $ = MG.el, tween = MG.tween, wait = MG.wait, say = MG.say, camTo = MG.camTo, SP = MG.spec;
   var easeIO = MG.ease.io, easeOut = MG.ease.out, easeBack = MG.ease.back;
@@ -19,14 +19,17 @@
 
   var CAM = {
     all: [20, 30, 1530, 840],
+    end: [20, -140, 1530, 840],   // 끝 화면 — 제목을 답안 위 빈자리에
     lcd: [20, 40, 720, 300],
     sheetT: [880, 40, 1520, 400],
-    graph: [30, 230, 870, 810],
-    calc: [880, 470, 1520, 830]
+    rec: [20, 30, 1530, 840],   // v2.9 A01 — 측정값과 답안지를 함께
+    conc: [20, 30, 1530, 840],
+    graph: [20, 30, 1530, 840],   // v2.9 가로 화면: 기계·그래프·답안지를 다(반쯤 걸려 잘리는 것 없이)
+    calc: [990, 452, 1630, 812]
   };
 
   var TXT = { shV0: '0.000', shV1: '0.075', shV2: '0.150', shV3: '0.225', shV5: '1.050', shV4: '0.105', shV6: '7.00',
-    shV7: '7.00 ppm × 10 = 70.00 ppm (미지시료 원액)', shV8: '1,000 ppm ÷ 70.00 ppm = 14.285 ≒ 14.29', shV9: '14.29' };
+    shV7: '7.00 ppm × 10 = 70.00 ppm (미지시료 원액)', shV8: '1,000 ppm ÷ 70.00 ppm = 14.285… ≒ 14.29', shV9: '14.29' };
 
   // 그래프(지역 좌표 = 무대 기본 자리)
   var g = [SP.grid(),
@@ -34,9 +37,9 @@
     T(520, 245, '흡광도(A)', st(22, 800, '#1a1a1a', 'text-anchor:middle'))];
   ['0.05', '0.10', '0.15', '0.20', '0.25'].forEach(function (s, i) { g.push(T(406, Y(.05 * (i + 1)) + 8, s, st(21, 800, '#1a1a1a', 'text-anchor:end'))); });
   [[5, .075], [10, .15], [15, .225]].forEach(function (p) { g.push('<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="8" fill="#1a1a1a"/>'); });
-  g.push('<path d="M' + X(0) + ' ' + Y(0) + ' L' + X(16) + ' ' + Y(.24) + '" stroke="#1a1a1a" stroke-width="4" stroke-linecap="round"/>');
+  g.push('<path d="M' + X(0) + ' ' + Y(0) + ' L' + X(15) + ' ' + Y(.225) + '" stroke="#1a1a1a" stroke-width="4" stroke-linecap="round"/>');
   // 읽기 표시
-  g.push('<g id="anYA" opacity="0"><path d="M380 ' + HY + ' H412 M402 ' + (HY - 8) + ' L414 ' + HY + ' L402 ' + (HY + 8) + '" fill="none" stroke="#c0505a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
+  g.push('<g id="anYA" opacity="0"><path d="M' + (X(0) + 4) + ' ' + (HY - 9) + ' L' + (X(0) + 18) + ' ' + HY + ' L' + (X(0) + 4) + ' ' + (HY + 9) + '" fill="none" stroke="#c0505a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
     '<rect x="430" y="' + (HY - 46) + '" width="96" height="34" rx="9" fill="#fff" stroke="#c0505a" stroke-width="2.4"/>' + T(478, HY - 22, '0.105', st(21, 800, '#c0505a', 'text-anchor:middle')) + '</g>');
   g.push('<line id="anH" x1="' + X(0) + '" y1="' + HY + '" x2="' + X(0) + '" y2="' + HY + '" stroke="#c0505a" stroke-width="3.4" stroke-dasharray="10 7"/>');
   g.push('<line id="anV" x1="' + HX + '" y1="' + HY + '" x2="' + HX + '" y2="' + HY + '" stroke="#c0505a" stroke-width="3.4" stroke-dasharray="10 7"/>');
@@ -50,8 +53,9 @@
   L.push('<path d="M476 352 H860" stroke="#1a1a1a" stroke-width="3"/>');
   L.push('<rect id="anLpB" x="476" y="326" width="0" height="20" fill="#6e76c8" opacity=".25"/>');
   L.push(T(476, 394, '5', st(24, 800, '#34374e', 'text-anchor:middle')));
-  L.push('<path d="M796 304 V370" stroke="#c0505a" stroke-width="4"/>' + T(796, 300, '7.0', st(24, 800, '#c0505a', 'text-anchor:middle')));
-  L.push(T(671, 432, '5 + 작은 칸 10개 × 0.2 = 7.0 → 7.00 ppm', st(23, 800, '#4f57a8', 'text-anchor:middle')));
+  L.push('<path d="M796 304 V370" stroke="#c0505a" stroke-width="4"/>' + '<g id="anLp7" opacity="0">' + T(796, 300, '7.0', st(24, 800, '#c0505a', 'text-anchor:middle')) + '</g>');
+  L.push('<g id="anLpQ">' + T(671, 432, '5에서 작은 칸 10개 · 한 칸 0.2 ppm', st(23, 800, '#4f57a8', 'text-anchor:middle')) + '</g>');
+  L.push('<g id="anLpA" opacity="0">' + T(671, 432, '5 + 작은 칸 10개 × 0.2 = 7.0 → 7.00 ppm', st(23, 800, '#4f57a8', 'text-anchor:middle')) + '</g>');
   L.push('</g>');
 
   var DEFS = SP.DEFS;
@@ -68,9 +72,9 @@
     SP.cell('anCell', 116, 206, .55, SP.color(7), { frost: false }),
     T(116, 76, '희석 시료', st(15, 800, '#8a90c8', 'text-anchor:middle')),
     '</g>',
-    '<g transform="translate(' + r1(GX) + ' ' + r1(GY) + ') scale(' + GS + ')">' + g.join('\n') + L.join('\n') + '</g>',
+    '<g id="anGr" transform="translate(' + r1(GX) + ' ' + r1(GY) + ') scale(' + GS + ')">' + g.join('\n') + L.join('\n') + '</g>',
     '<rect id="anTCard" x="56" y="262" width="560" height="146" rx="20" fill="#ffffff" fill-opacity=".95" stroke="#d6d9f0" stroke-width="2" opacity="0"/>',
-    '<g transform="translate(' + SX + ' ' + SY + ') scale(' + SS + ')">' + SP.sheet() + SP.pen('anPen') + '</g>'
+    '<g id="anSh" transform="translate(' + SX + ' ' + SY + ') scale(' + SS + ')">' + SP.sheet() + SP.pen('anPen') + '</g>'
   ].join('\n');
 
   // ───────────────────────────── 상태
@@ -91,12 +95,15 @@
     var pn = $('anPen'); pn.style.opacity = r2(S.penV);
     if (S.penV > .01) { var p = SP.penAt(S.penK, S.w[S.penK]); pn.setAttribute('transform', 'translate(' + r1(p.x) + ' ' + r1(p.y + 2 * Math.sin(S.t * 9)) + ')'); }
     SP.hi(S.hiBox, S.hi);
+    $('anGr').style.opacity = r2(MG.glass.edge(40, 856));
+    $('anSh').style.opacity = r2(MG.glass.edge(880, 1520));   // v2.9 세로 화면에서 답안지를 볼 때 옆 그래프가 반쯤 걸리면 감춘다
     $('anYA').style.opacity = r2(S.ya);
     $('anH').setAttribute('x2', r1(X(0) + (HX - X(0)) * S.h));
     $('anV').setAttribute('y2', r1(HY + (Y(0) - HY) * S.v));
     $('anX').style.opacity = r2(S.x);
     $('anXR').style.opacity = r2(S.xr);
     $('anLp').style.opacity = r2(S.lp);
+    $('anLpQ').setAttribute('opacity', r2(1 - S.xr)); $('anLpA').setAttribute('opacity', r2(S.xr)); $('anLp7').setAttribute('opacity', r2(S.xr));
     $('anLpB').setAttribute('width', r1(320 * S.lpB));
     $('anTCard').style.opacity = r2(S.card);
   }
@@ -122,11 +129,12 @@
   var STEPS = [
     // v2: 희석 시료 측정은 3D 분광광도계(cells=blank,unk_dil)에서 직접 — 영점(ZERO) 뒤 READ 0.105 가 와야 다음
     MG.s3d.step({
-      id: 'A00', name: '3D 희석 시료 측정', cam: 'lcd', cells: ['blank', 'unk_dil'],
-      guide: '10배 희석한 미지시료를 3D 기계로 재요. 전원·540 nm·Blank 로 ZERO\n→ 희석 시료를 1 칸에 → 뚜껑 닫고 READ.',
-      tasks: MG.s3d.zeroTasks().concat([{ k: 'in', t: '희석 시료 → 1 칸' }, { k: 'read', t: 'READ 0.105' }]),
+      id: 'A00', name: '3D 희석 시료 측정', cam: 'lcd', cells: ['blank', 'unk_dil'], want: 'unk_dil',
+      warmGuide: '기계는 540 nm 그대로예요. 영점부터 맞춰요.\n뚜껑을 열고 Blank 셀을 B 칸에 넣어요.',
+      guide: '10배 희석한 미지시료를 3D 기계로 재요.\n앞면 오른쪽 연보라 전원을 눌러요.',
+      tasks: MG.s3d.zeroTasks().concat([{ k: 'in', t: '희석 시료 → 1 칸', say: '뚜껑을 열고 희석 시료 셀을 1 칸에 넣어요.\n셀 위 화살표는 연보라 선과 나란하게.' }, { k: 'read', t: 'READ', say: '뚜껑을 눌러 닫고\nREAD를 눌러요.' }]),
       msg: function (d, c) {
-        if (d.type === 'zero') { MG.s3d.zeroDone(c); c.api.ok('영점 0.000 — 이제 희석 시료를 1 칸에 넣고 READ.'); return false; }
+        if (d.type === 'zero') { MG.s3d.zeroDone(c); c.api.ok('영점 0.000이에요. 이제 뚜껑을 열고\n희석 시료 셀을 1 칸에 넣어요.'); return false; }
         return MG.s3d.judgeRead(d, c, 'unk_dil', YA, '희석 시료');
       },
       demo: MG.s3d.demoZero().concat(MG.s3d.demoRead('unk_dil', YA)),
@@ -134,12 +142,12 @@
       run: function () { return wait(300); }
     }),
     {
-      id: 'A01', name: '최종값 기록', cam: 'lcd',
+      id: 'A01', name: '최종값 기록', cam: 'rec',
       guide: '10배 희석한 미지시료를 재니 0.105.\n답안지 어디에 적을까요?',
       ch: [
         { t: '표의 「미지시료(최종값)」 칸', ok: true },
-        { t: '「범위를 벗어난 경우」 칸', bad: '0.105 는 범위(0.075 ~ 0.225) 안이에요.\n최종값 칸에 적어요.' },
-        { t: '× 10 해서 1.050 으로 적어요', bad: '흡광도는 기기 값 그대로 — 0.105.\n희석배수는 농도에서 곱해요.' }
+        { t: '「범위를 벗어난 경우」 칸', bad: '0.105는 범위(0.075 ~ 0.225) 안이에요.\n최종값 칸에 적어요.' },
+        { t: '× 10 해서 1.050으로 적어요', bad: '흡광도는 기기 값 그대로 — 0.105.\n희석배수는 농도에서 곱해요.' }
       ],
       setup: SETUP.A01,
       run: function () {
@@ -151,16 +159,16 @@
       }
     },
     {
-      id: 'A02', name: 'y 에서 가로로', cam: 'graph',
-      guide: '검량선에서 0.105 의 농도를 읽어요.\n어디서 출발할까요?',
+      id: 'A02', name: 'y에서 가로로', cam: 'graph',
+      guide: '검량선에서 0.105의 농도를 읽어요.\n어디서 출발할까요?',
       ch: [
-        { t: '세로축(흡광도) 0.105 에서 가로로', ok: true },
-        { t: '가로축 0.105 에서 위로', bad: '가로축은 농도예요.\n흡광도 0.105 는 세로축에서 출발해요.' },
+        { t: '세로축(흡광도) 0.105에서 가로로', ok: true },
+        { t: '가로축 0.105에서 위로', bad: '가로축은 농도예요.\n흡광도 0.105는 세로축에서 출발해요.' },
         { t: '두 점 사이를 눈대중으로 짐작해요', bad: '자를 대고 점선으로 —\n읽은 자리가 답안에 보여야 해요.' }
       ],
       setup: SETUP.A02,
       run: function () {
-        say('0.10 에서 작은 칸 1개(0.005) 위 — 0.105.', 'ok');
+        say('0.10에서 작은 칸 1개(0.005) 위 — 0.105.', 'ok');
         return tween(S, 'ya', 1, .45, easeBack)
           .then(function () { return wait(500); })
           .then(function () { return tween(S, 'h', 1, 1.3, easeIO); })
@@ -171,19 +179,19 @@
     {
       id: 'A03', name: '농도 읽기', cam: 'graph',
       guide: '만난 점에서 가로축으로 내려왔어요.\n농도는 얼마로 적을까요?',
-      enter: function () { return tween(S, 'v', 1, 1, easeIO).then(function () { tween(S, 'xr', 1, .4, easeBack); return tween(S, 'lp', 1, .5); }).then(function () { return tween(S, 'lpB', 1, 1.1, easeIO); }); },
+      enter: function () { return tween(S, 'v', 1, 1, easeIO).then(function () { return tween(S, 'lp', 1, .5); }).then(function () { return tween(S, 'lpB', 1, 1.1, easeIO); }); },
       ch: [
         { t: '7.00 ppm', ok: true },
         { t: '7 ppm', bad: '둘째 자리가 0 이어도 적어요 —\n7.00 ppm.' },
-        { t: '7.5 ppm', bad: '5 에서 작은 칸 10개(0.2 × 10 = 2.0) —\n7.0 이에요.' }
+        { t: '7.5 ppm', bad: '5에서 작은 칸 10개(0.2 × 10 = 2.0) —\n7.00이에요.' }
       ],
       setup: SETUP.A03,
       run: function () {
         say('7.00 ppm — 소수 둘째 자리까지.', 'ok');
-        return camTo('all', 1.1)
+        return tween(S, 'xr', 1, .4, easeOut).then(function () { return wait(700); }).then(function () { return camTo('conc', .8); })
           .then(function () { S.hiBox = [20, 486, 580, 64]; return tween(S, 'hi', 1, .4); })
           .then(function () { return record('shV6', null); })
-          .then(function () { tween(S, 'hi', 0, .4); return wait(1100); });
+          .then(function () { tween(S, 'hi', 0, .4); return wait(800); });
       }
     },
     {
@@ -192,7 +200,7 @@
       ch: [
         { t: '7.00 × 10 = 70.00 ppm', ok: true },
         { t: '7.00 ÷ 10 = 0.700 ppm', bad: '10배 묽혔으니 원액은 10배 진해요 —\n곱해요.' },
-        { t: '7.00 ppm 그대로', bad: '희석배수 10 을 곱해야\n원액 농도예요.' }
+        { t: '7.00 ppm 그대로', bad: '희석배수 10을 곱해야\n원액 농도예요.' }
       ],
       setup: SETUP.A04,
       run: function () {
@@ -202,11 +210,11 @@
     },
     {
       id: 'A05', name: '희석배수', cam: 'calc',
-      guide: '원액 1,000 ppm 을 몇 배 묽혀\n미지시료 70.00 ppm 이 됐을까요?',
+      guide: '원액 1,000 ppm을 몇 배 묽혀\n미지시료 70.00 ppm이 됐을까요?',
       ch: [
-        { t: '1,000 ÷ 70.00 = 14.285… ≒ 14.29 배', ok: true },
-        { t: '14.28 배', bad: '셋째 자리 5 는 올려요 — 14.29.\n반올림 오류는 −5점.' },
-        { t: '14.3 배', bad: '소수 둘째 자리까지 —\n14.29 배로 적어요.' }
+        { t: '1,000 ÷ 70.00 = 14.29\u00a0배', ok: true },
+        { t: '1,000 ÷ 70.00 = 14.28\u00a0배', bad: '셋째 자리 5는 올려요 — 14.29.\n반올림을 틀리면 감점돼요.' },
+        { t: '1,000 ÷ 70.00 = 14.3\u00a0배', bad: '소수 둘째 자리까지 —\n14.29 배로 적어요.' }
       ],
       setup: SETUP.A05,
       run: function () {
@@ -228,7 +236,7 @@
     svg: SVG,
     cams: CAM,
     home: 'all',
-    title: { x: 80, y: 336, h: '⑧ 답안 작성', sub: '0.105 → 7.00 ppm → 70.00 ppm → 14.29 배' },
+    title: { x: 80, y: 336, h: '⑧ 답안 작성', sub: '0.105 → 7.00 ppm → 70.00 ppm → 14.29 배', end: { x: 40, y: -58 } },
     done: {
       label: '답안 완성',
       sub: function (miss) { return '실수 ' + miss + '번 · 70.00 ppm · 희석배수 14.29'; },
@@ -237,9 +245,10 @@
     next: { k: '→', t: '⑨ 정리·제출', scene: 'finish' },
     steps: SP.mix(STEPS),
     fresh: fresh,
-    mount: function () { $('app').classList.add('sc-an'); SP.autoFit(CAM); },
+    mount: function () { $('app').classList.add('sc-an'); var P = { lcd: [20, 40, 870, 810], rec: [880, 45, 1520, 892], conc: [880, 45, 1520, 892], graph: [30, 230, 870, 810], calc: [880, 45, 1520, 892] };   // v2.9 세로 화면은 답안지 한 장을 통째로(빈 띠·잘린 제목 없이)
+      SP.autoFit(CAM, { portrait: { small: P, big: P } }); MG.s3d.preload(['blank', 'unk_dil'], true); },
     render: render,
-    outro: function () { tween(S, 'lp', 0, .4); return camTo('all', 1.4).then(function () { return tween(S, 'card', 1, .5); }); },
+    outro: function () { tween(S, 'lp', 0, .4); return camTo('end', 1.4); },
     inspect: function () {
       return { h: r2(S.h), v: r2(S.v), w: Object.keys(S.w).map(function (k) { return r2(S.w[k]); }).join(','),
         ans: STEPS.map(function (s) { var k = 0; s.ch.forEach(function (c, j) { if (c.ok) k = j + 1; }); return k; }) };

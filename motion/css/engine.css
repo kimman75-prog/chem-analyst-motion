@@ -56,7 +56,7 @@ body {
 @keyframes bump { 30% { transform: scale(1.18); } }
 
 /* ───────── 무대 */
-#stage { flex: 1; min-height: 0; position: relative; }
+#stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
 #sv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 .sv-lbl { font-size: 34px; font-weight: 800; fill: #4a4f7a; letter-spacing: .04em; }
@@ -89,6 +89,13 @@ body {
   position: absolute; left: 50%; bottom: 3.2%; transform: translateX(-50%);
   width: min(92%, 900px); text-align: center; pointer-events: none;
 }
+/* v2.8 자막 뒤는 바탕색 띠 — 피펫·플라스크 위에 글이 겹치지 않게 */
+#cap::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; width: 200vw; margin-left: -100vw; bottom: -40px;
+  height: max(100% + 74px, clamp(20px, 2.15vw, 30px) * 3 + 86px);
+  background: linear-gradient(to top, #eef0fb calc(100% - 40px), rgba(238, 240, 251, 0));
+}
+.m-intro #cap::before { display: none; }
 #capT {
   display: inline-block; white-space: pre-line; word-break: keep-all;
   font-size: clamp(20px, 2.15vw, 30px); font-weight: 700; line-height: 1.5; letter-spacing: -.01em;
@@ -118,8 +125,13 @@ body {
   transition: opacity .4s ease var(--d, 0s), transform .5s cubic-bezier(.2, .9, .2, 1) var(--d, 0s), border-color .2s, background-color .2s, box-shadow .2s;
 }
 .ch.in { opacity: 1; transform: none; }
-.ch:hover:not(:disabled), .ch:focus-visible { border-color: var(--acc); box-shadow: 0 6px 18px rgba(110, 118, 200, .16); outline: none; }
-.ch:hover:not(:disabled) .ch-t { text-decoration: underline; text-decoration-color: var(--acc); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.ch:focus-visible { border-color: var(--acc); box-shadow: 0 6px 18px rgba(110, 118, 200, .16); outline: none; }
+/* 마우스가 있을 때만 — 태블릿에서는 누른 자리의 강조가 다음 물음까지 남아 고른 것처럼 보였다 */
+@media (hover: hover) {
+  .ch:hover:not(:disabled) { border-color: var(--acc); box-shadow: 0 6px 18px rgba(110, 118, 200, .16); }
+  .ch:hover:not(:disabled) .ch-t { text-decoration: underline; text-decoration-color: var(--acc); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+}
+.ch:active:not(:disabled) { border-color: var(--acc); background: var(--lav-1); }
 .ch:disabled { cursor: default; }
 .ch-k {
   flex: none; width: 30px; height: 30px; border-radius: 9px;
@@ -138,7 +150,7 @@ body {
 .tools { display: flex; gap: 6px; flex: none; }
 .tl {
   font: inherit; font-size: 15px; font-weight: 500; color: var(--ink-2);
-  background: none; border: 0; padding: 10px 12px; min-height: 48px; cursor: pointer; border-radius: 10px;
+  background: rgba(110, 118, 200, .07); border: 0; padding: 10px 12px; min-height: 48px; cursor: pointer; border-radius: 10px;
 }
 .tl:hover, .tl:focus-visible { color: var(--ink); text-decoration: underline; text-decoration-color: var(--acc); text-decoration-thickness: 2px; text-underline-offset: 6px; outline: none; }
 .tl.on { color: var(--acc-d); font-weight: 700; text-decoration: underline; text-decoration-color: var(--acc); text-decoration-thickness: 2px; text-underline-offset: 6px; }
@@ -167,7 +179,7 @@ body {
   .ch { min-height: 46px; padding: 6px 8px; gap: 8px; font-size: 14.5px; }
   .ch-k { width: 24px; height: 24px; font-size: 13px; }
   .tools { flex: 1 1 100%; justify-content: flex-end; }
-  .tl { min-height: 40px; padding: 6px 10px; }
+  .tl { min-height: 44px; padding: 6px 10px; }
 }
 /* 휴대폰 폭: 한 줄에 3개를 넣으면 글자가 한 글자씩 쌓인다 → 보기를 세로로 쌓는다(태블릿 768 이상은 한 줄 유지) */
 @media (max-width: 560px) {
@@ -184,4 +196,15 @@ body {
 @keyframes shine { 40% { transform: scaleY(1.9); box-shadow: 0 0 10px rgba(110, 118, 200, .55); } }
 .ch.ch-one:disabled { color: var(--ink-3); border-style: dashed; }
 #capT.dim { opacity: .3; }
+#top .meta { position: relative; }
+#ffw {
+  position: absolute; right: 100%; margin-right: 14px; top: 50%; transform: translateY(-50%); white-space: nowrap; padding: 6px 13px; border-radius: 999px;
+  font-size: 14px; font-weight: 700; color: var(--acc-d); background: rgba(255, 255, 255, .9); border: 1px solid var(--lav-3);
+  opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+@media (max-width: 599px) { #ffw { font-size: 12px; padding: 6px 10px; left: 0; right: 0; margin-right: 0; text-align: center; background: #fff; } }
+#ffw.on { opacity: 1; }
+#ffw.big { font-size: 16px; padding: 9px 16px; color: #fff; background: var(--acc); border-color: var(--acc); box-shadow: 0 0 0 6px rgba(110, 118, 200, .22); }
+@media (max-width: 599px) { #ffw.big { font-size: 13px; padding: 6px 10px; box-shadow: none; } }
+#ffw.act { color: #fff; background: var(--acc); border-color: var(--acc); }
 @media (max-width: 1100px) { .sv-num { font-size: 54px; } }

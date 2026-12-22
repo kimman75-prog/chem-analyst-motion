@@ -61,9 +61,9 @@
     if (i < 0) return null;
     if (i + 1 < live.length) {
       var n = live[i + 1];
-      return { k: String(n), t: (NAMES[n] || sceneOfPart(n).brand) + ' · 다음 파트', search: url(r, demo, n), auto: demo };
+      return { k: String(n), t: (NAMES[n] || sceneOfPart(n).brand) + ' · 다음 파트', search: url(r, demo, n), auto: demo, name: NAMES[n] || '' };
     }
-    return { k: '←', t: '처음으로', search: homeUrl(), auto: demo };
+    return { k: '←', t: '처음으로', search: homeUrl(), auto: demo, last: true };
   }
 
   // ───────────────────────────── 박스 그림(예시 b.html 의 SVG 그대로 · 그라데이션·clip id 만 접두)
