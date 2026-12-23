@@ -29,7 +29,7 @@
   var CAM = {
     all: [40, 30, 1520, 860],
     meter: [40, 40, 1515, 830],   // v2.9 가로 화면: 기계와 답안지를 함께(답안지가 잘리지 않게) — 세로는 mount 에서 기계만
-    sheet: [860, 40, 1510, 460]
+    sheet: [860, 40, 1510, 486]   // v3.3 범위 밖 표(안내 글 아래)까지
   };
 
   var TXT = { shV0: '0.000', shV1: '0.075', shV2: '0.150', shV3: '0.225', shV5: '1.050' };
@@ -38,7 +38,7 @@
   var SVG = [
     '<rect x="-900" y="790" width="3400" height="6" fill="#e6e8f6"/>',
     '<rect x="-900" y="796" width="3400" height="500" fill="#f5f6fd"/>',
-    '<g transform="translate(' + r1(MX) + ' ' + r1(MY) + ') scale(' + MS + ')">' + SP.meter(SP.cell('msIn', 1070, 300, .9, SP.color(0), { frost: true })) +
+    '<g id="msMeter" transform="translate(' + r1(MX) + ' ' + r1(MY) + ') scale(' + MS + ')">' + SP.meter(SP.cell('msIn', 1070, 300, .9, SP.color(0), { frost: true })) +
     '<g id="msTap" opacity="0"><circle r="36" fill="#6e76c8" fill-opacity=".16" stroke="#6e76c8" stroke-width="3.5"/><circle r="11" fill="#6e76c8"/></g></g>',
     RACK.svg,
     SM.map(function (s, i) { return SP.cell('msR' + i, RACK.xs[i], 770, .5, SP.color(s.ppm), { label: s.k }); }).join('\n'),
@@ -84,7 +84,7 @@
     Object.keys(S.s).forEach(function (k) { SP.stamp(k, S.s[k]); });
     var pn = $('msPen'); pn.style.opacity = r2(S.penV);
     if (S.penV > .01) { var p = SP.penAt(S.penK, S.w[S.penK]); pn.setAttribute('transform', 'translate(' + r1(p.x) + ' ' + r1(p.y + 2 * Math.sin(S.t * 9)) + ')'); }
-    $('msRange').style.opacity = r2(S.range);
+    var ed = MG.glass.edge(70, 786); $('msMeter').style.opacity = r2(ed); $('msRange').style.opacity = r2(S.range * ed);   // fix83 기계·범위 막대가 화면 끝에 잘리면 흐리게(가로 sheet 시점에서 키패드 조각이 보였다)
     SP.hi(S.hiBox, S.hi);
   }
 
@@ -242,7 +242,7 @@
         say('1.050은 0.225보다 훨씬 커요 — 범위 밖.', 'ok');
         return wait(900)
           .then(function () { tween(S, 'range', 0, .4); return camTo('sheet', 1.1); })
-          .then(function () { S.hiBox = [20, 312, 580, 72]; return tween(S, 'hi', 1, .4); })
+          .then(function () { S.hiBox = [20, 312, 580, 124]; /* v3.3 흑백 답안지: 안내 글 + 범위 밖 표 */ return tween(S, 'hi', 1, .4); })
           .then(function () { return record('shV5', 'shS5'); })
           .then(function () { tween(S, 'hi', 0, .4); say('미지시료를 10배 희석해 다시 재요(⑦ 희석).\n그 값이 최종값이에요.', 'ok'); return wait(2200); });
       }

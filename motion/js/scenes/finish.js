@@ -24,34 +24,31 @@
 
   // v2.8 피펫 세척 = ① 에서 쓰던 손 + 필러 + 메스피펫 10 mL 로 정제수를 빨았다 폐액 비커에 버리기
   var rig = G.rig('fnRig'), PWX = 1080, PDX = 860, PUP = -45;
-  var SVG = '<g id="fnBench"></g><g id="fnTray"></g><g id="fnSheet"><g id="fnSh">' + MG.spec.sheet() + '</g><g id="fnChk"></g></g><g id="fnCell"></g><g id="fnPip"></g>' + rig.svg + '<g id="fnPipF"></g><g id="fnWaste"></g><g id="fnStamp"></g>';
+  var SVG = '<g id="fnBench"></g><g id="fnTray"></g><g id="fnSheet"><g id="fnSh">' + MG.spec.sheet({ graph: true, read: true, p2: { x: 650, y: 0 } }) + '</g><g id="fnChk"></g></g><g id="fnCell"></g><g id="fnPip"></g>' + rig.svg + '<g id="fnPipF"></g><g id="fnWaste"></g><g id="fnStamp"></g>';
 
   // v2.6 답안지 = ⑤·⑧ 에서 쓴 그 답안지(SP.sheet) + 모눈종이(별지). 검량선도 검은 선
-  var SP = MG.spec, INKED = { shV0: '0.000', shV1: '0.075', shV2: '0.150', shV3: '0.225', shV4: '0.105', shV5: '1.050', shV6: '7.00',
-    shV7: '7.00 ppm × 10 = 70.00 ppm (미지시료 원액)', shV8: '1,000 ppm ÷ 70.00 ppm = 14.285… ≒ 14.29', shV9: '14.29' };
+  var SP = MG.spec, INKED = { shV0: '0.000', shV1: '0.075', shV2: '0.150', shV3: '0.225', shV4: '0.105', shV5: '1.050', shV6: '7.00 ppm',
+    shV7: '7.00 ppm × 10 = 70.00 ppm (미지시료 원액)', shV8: '1,000 ppm ÷ 70.00 ppm = 14.285…', shV8r: '≒ 14.29', shV9: '14.29' };   // fix81 ⑧ 과 같게(반올림은 shV8 뒤 칸)
   function sheetSet() {
     var g = $('fnSheet'); g.style.display = S.sheet > .01 ? '' : 'none'; if (S.sheet <= .01) return;
     if ($('shV0') && !$('shV0').textContent) { Object.keys(INKED).forEach(function (k) { SP.write(k, 1, INKED[k]); }); [0, 1, 2, 3, 4, 5].forEach(function (n) { SP.stamp('shS' + n, 1); }); }
+    SP.write('shV8r', 1, INKED.shV8r);   // fix81 shV8 글 길이를 다시 재 바로 뒤에(글꼴이 늦게 와도)
     $('fnSh').setAttribute('opacity', r2(S.sheet));
-    $('fnSh').setAttribute('transform', 'translate(' + r1(800 + S.sx) + ' ' + r1(460 + S.sy) + ') rotate(' + r1(S.sr) + ') scale(' + r2(S.ss * .875) + ') translate(-310 -400)');
+    $('fnSh').setAttribute('transform', 'translate(' + r1(760 + S.sx) + ' ' + r1(460 + S.sy) + ') rotate(' + r1(S.sr) + ') scale(' + r2(S.ss * .55) + ') translate(-635 -440)');   // v3.2 답안지 두 장을 나란히(1쪽 표·검량선 · 2쪽 3·4번)
     $('fnChk').style.display = S.sheet > .5 && S.tray < .01 ? '' : 'none';
     G.put($('fnChk'), chkSVG());
   }
   function chkSVG() {
-    var s = '<rect x="1110" y="112" width="370" height="404" rx="22" fill="#fff" stroke="#c9cdec" stroke-width="2.5" filter="url(#fSh)"/>' + T(1295, 156, '제출 전 검토', 24, 800, '#4f57a8', 'middle');
+    // v3.2 세로 화면은 검토 카드를 두 장 아래에 3줄 × 2칸으로 — 답안지 두 장을 크게 보이게
+    var P = G.portrait(), cx = P ? 410 : 1130, cy = P ? 726 : 112, cw = P ? 700 : 370, chh = P ? 222 : 404;
+    var s = '<rect x="' + cx + '" y="' + cy + '" width="' + cw + '" height="' + chh + '" rx="22" fill="#fff" stroke="#c9cdec" stroke-width="2.5" filter="url(#fSh)"/>' + T(cx + cw / 2, cy + 44, '제출 전 검토', 24, 800, '#4f57a8', 'middle');
     CHK.forEach(function (t, i) {
-      var y = 204 + i * 54, k = S.chk[i];
-      s += '<rect x="1130" y="' + (y - 20) + '" width="34" height="34" rx="8" fill="' + (k > .5 ? '#2c7a5b' : '#fff') + '" stroke="' + (k > .5 ? '#2c7a5b' : '#c9cdec') + '" stroke-width="2.5"/>';
-      if (k > .01) s += '<path d="M1138 ' + (y - 3) + ' l8 9 l14 -17" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="' + r2(k) + '"/>';
-      s += T(1176, y + 5, t, 19, 700, INK);
+      var bx = P ? cx + 22 + (i > 2 ? 345 : 0) : cx + 20, y = P ? cy + 96 + (i % 3) * 46 : 204 + i * 54, k = S.chk[i];
+      s += '<rect x="' + bx + '" y="' + (y - 20) + '" width="34" height="34" rx="8" fill="' + (k > .5 ? '#2c7a5b' : '#fff') + '" stroke="' + (k > .5 ? '#2c7a5b' : '#c9cdec') + '" stroke-width="2.5"/>';
+      if (k > .01) s += '<path d="M' + (bx + 8) + ' ' + (y - 3) + ' l8 9 l14 -17" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="' + r2(k) + '"/>';
+      s += T(bx + 46, y + 5, t, 19, 700, INK);
     });
-    // 별지(모눈종이) 검량선
-    s += '<rect x="1110" y="540" width="370" height="270" rx="14" fill="#fff" stroke="#c9cdec" stroke-width="2.5" filter="url(#fSh)"/>' + T(1130, 572, '2. 검량선(별지)', 18, 800, '#4f57a8');
-    for (var a = 0; a <= 8; a++) s += '<path d="M' + (1160 + a * 36) + ' 590 V770" stroke="#f0d5c6" stroke-width="1.4"/>';
-    for (var b = 0; b <= 5; b++) s += '<path d="M1160 ' + (590 + b * 36) + ' H1448" stroke="#f0d5c6" stroke-width="1.4"/>';
-    s += '<path d="M1160 586 V770 H1456" fill="none" stroke="#1a1a1a" stroke-width="2.4"/><path d="M1160 770 L1430 608" stroke="#1a1a1a" stroke-width="2.8"/>';
-    [1, 2, 3].forEach(function (n) { s += '<circle cx="' + (1160 + n * 90) + '" cy="' + (770 - n * 54) + '" r="5" fill="#1a1a1a"/>' + T(1160 + n * 90, 794, n * 5, 16, 700, '#1a1a1a', 'middle'); });
-    return s + T(1160, 794, '0', 16, 700, '#1a1a1a', 'middle');
+    return s;   // v3.1 별지(검량선)는 답안지 2번에 붙였다 — 따로 그리던 카드는 뺐다
   }
   // v2.6 쓴 셀 여섯 개(Blank·5·10·15·미지 원액·희석)를 폐액 비커에 기울여 비우고 → 세척병으로 하나씩 헹군다
   var CPPM = [0, 5, 10, 15, 70, 7], CW = 17, CH = 140, CBX = 450;
@@ -113,7 +110,9 @@
     return s + '</g>';
   }
   function render() {
-    G.put($('fnBench'), '<rect x="-3000" y="' + TY + '" width="8000" height="900" fill="#e3e6f6"/><path d="M-3000 ' + TY + ' H5000" stroke="#c9cdec" stroke-width="3"/>');
+    // v3.2 세로 화면 답안 검토 때는 바닥을 내려 검토 카드 뒤를 깨끗하게(세척·폐액·제출로 가며 제자리로)
+    var fy = TY + (G.portrait() ? Math.round(170 * Math.max(0, 1 - S.cell - S.pip - S.waste - S.tray)) : 0);
+    G.put($('fnBench'), '<rect x="-3000" y="' + fy + '" width="8000" height="900" fill="#e3e6f6"/><path d="M-3000 ' + fy + ' H5000" stroke="#c9cdec" stroke-width="3"/>');
     G.put($('fnTray'), S.tray > .01 ? '<g opacity="' + r2(S.tray) + '"><rect x="1180" y="' + (TY - 60) + '" width="400" height="60" rx="10" fill="#fff" stroke="#8a90c8" stroke-width="3"/>' + G.chip(1380, TY + 40, '감독위원 제출함', { size: 20 }) + '</g>' : '');
     sheetSet();
     G.put($('fnCell'), cellSVG());
@@ -243,7 +242,7 @@
     svg: SVG,
     cams: G.cams({
       wide: [0, 0, 1500, 860],
-      sheet: [480, 90, 1490, 830],
+      sheet: [395, 96, 1512, 724],   // v3.2 두 장 + 검토 카드에 꼭 맞게(아래 빈 곳을 줄여 답안지를 크게)
       bench: [360, 240, 1330, 870],
       pipw: [570, -100, 1320, 870],
       benchC: [360, 300, 1260, 870],   // 셀·피펫 세척(가로는 bench 와 같고 세로는 기구만 좁게)
@@ -251,6 +250,8 @@
       submit: [500, 100, 1620, 870],
       clear: [0, 0, 1600, 870]
     }, {   // 세로 화면(390×844 · 820×1180)용
+      sheet: [398, 200, 1122, 962],   // v3.2 두 장 나란히 + 아래 검토 카드
+      submit: [395, 150, 1600, 900],   // v3.2 두 장(왼쪽)이 잘리지 않게 — 제출함까지
       benchC: [540, 330, 1180, 910],
       cell: [360, 320, 1190, 910]
     }),

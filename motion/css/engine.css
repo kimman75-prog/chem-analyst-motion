@@ -1,6 +1,7 @@
 /* 모션그래픽 공통 스타일 — 라벤더 톤 · 흰 바탕 · 차콜 글자 · 한 화면(스크롤 없음) · 자막은 글상자 없이 아래 가운데
    장면 고유 스타일은 css/scenes/<장면>.css (원본 motion_sampling/css/motion.css 를 그대로 옮김) */
 :root {
+  --capfs: clamp(15px, 1.35vw, 18px);   /* v3.1 「조금 작게」(사용자 고름 2026-12-22)   /* v3.0 자막 글자 — 30px 굵은 글이 그림 자리를 먹었다(그림은 작고 설명만 큼) */
   --lav-1: #eef0fb;
   --lav-2: #e0e3f3;
   --lav-3: #c9cdec;
@@ -13,8 +14,8 @@
   --bad: #c0505a;
   --skin: #f3c6a5;
   --skin-d: #e8b08a;
-  --bar-h: 92px;
-  --top-h: 64px;
+  --bar-h: 80px;
+  --top-h: 56px;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #fbfbfe; }
@@ -86,19 +87,19 @@ body {
 
 /* ───────── 자막(글상자 없음 · 아래 가운데) */
 #cap {
-  position: absolute; left: 50%; bottom: 3.2%; transform: translateX(-50%);
+  position: absolute; left: 50%; bottom: 2%; transform: translateX(-50%);
   width: min(92%, 900px); text-align: center; pointer-events: none;
 }
 /* v2.8 자막 뒤는 바탕색 띠 — 피펫·플라스크 위에 글이 겹치지 않게 */
 #cap::before {
   content: ""; position: absolute; z-index: -1; left: 50%; width: 200vw; margin-left: -100vw; bottom: -40px;
-  height: max(100% + 74px, clamp(20px, 2.15vw, 30px) * 3 + 86px);
+  height: max(100% + 74px, var(--capfs) * 3 + 86px);
   background: linear-gradient(to top, #eef0fb calc(100% - 40px), rgba(238, 240, 251, 0));
 }
 .m-intro #cap::before { display: none; }
 #capT {
   display: inline-block; white-space: pre-line; word-break: keep-all;
-  font-size: clamp(20px, 2.15vw, 30px); font-weight: 700; line-height: 1.5; letter-spacing: -.01em;
+  font-size: var(--capfs); font-weight: 700; line-height: 1.5; letter-spacing: -.01em;
   color: var(--ink);
   text-shadow: 0 0 2px #fff, 0 0 10px #fff, 0 0 22px #fff, 0 0 34px rgba(255, 255, 255, .95);
   opacity: 0; transform: translateY(8px);
@@ -159,7 +160,7 @@ body {
 
 /* 작은 화면(태블릿 세로 높이 낮음) */
 @media (max-width: 1100px) {
-  :root { --bar-h: 84px; --top-h: 58px; }
+  :root { --bar-h: 76px; --top-h: 52px; }
   #prog li { width: 30px; }
   .ch { font-size: 16px; padding: 8px 12px 8px 10px; gap: 9px; }
   .brand-k { display: none; }
@@ -180,6 +181,11 @@ body {
   .ch-k { width: 24px; height: 24px; font-size: 13px; }
   .tools { flex: 1 1 100%; justify-content: flex-end; }
   .tl { min-height: 44px; padding: 6px 10px; }
+}
+/* v3.0 높이가 낮은 화면(노트북 창 등): 위·아래 띠를 줄여 그림 자리를 넓힌다 */
+@media (max-height: 760px) and (min-width: 821px) {
+  :root { --bar-h: 66px; --top-h: 46px; }
+  .ch { min-height: 48px; padding-top: 6px; padding-bottom: 6px; font-size: 16px; }
 }
 /* 휴대폰 폭: 한 줄에 3개를 넣으면 글자가 한 글자씩 쌓인다 → 보기를 세로로 쌓는다(태블릿 768 이상은 한 줄 유지) */
 @media (max-width: 560px) {
@@ -208,3 +214,7 @@ body {
 @media (max-width: 599px) { #ffw.big { font-size: 13px; padding: 6px 10px; box-shadow: none; } }
 #ffw.act { color: #fff; background: var(--acc); border-color: var(--acc); }
 @media (max-width: 1100px) { .sv-num { font-size: 54px; } }
+
+/* v3.1 아래 글자 「조금 작게」(사용자 고름 2026-12-22) — 장면 css 보다 앞서게 html 을 붙인다 */
+html .ch { font-size: 16px; } html .tl { font-size: 14px; } html .cv-dot b { font-size: 21px; } html .cv-dot-k { font-size: 14px; }
+@media (max-width: 599px) { html .ch { font-size: 14px; } html .tl { font-size: 13px; } html .cv-dot b { font-size: 18px; } html .cv-dot-k { font-size: 12px; } }

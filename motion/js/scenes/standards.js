@@ -258,15 +258,20 @@
           .then(function () { return A.deliver(1, 1, .38); });
       }
     },
-    {
+    MG.calc.step({   // v3.2 사용자 「계산할 때 계산기도 넣어서 직접 계산하게 해」 — 보기 셋 대신 화면 계산기(js/calc.js)로 V 를 직접 구한다
       id: 'f15', name: '15 ppm — 몇 mL?', cam: 'calc', setup: function () { held(LY(1), FX[1] - 8, RY_F); S.fv[0] = .5; S.fv[1] = 1; },
       enter: function () { S.eqV = 0; return tween(S, 'calc', 1, .5); },
-      guide: '15 ppm 표준용액 100 mL를 만들려면\n1,000 ppm 원액이 몇 mL 필요할까요?',
-      ch: [
-        { t: '15 mL', bad: '1,000 × V = 15 × 100 → V = 1.5 mL.\n15 mL면 150 ppm이 돼요.' },
-        { t: '1.0 mL', bad: '1.0 mL는 10 ppm이에요.\n1,000 × V = 15 × 100으로 구해요.' },
-        { t: '1.5 mL', ok: true }
+      guide: '15 ppm 100 mL에 원액이 몇 mL 필요할까요?\n계산기로 직접 계산해요.',
+      task: '1,000 × V = 15 × 100 → V = ?',
+      want: 1.5,
+      seq: ['1', '5', '×', '1', '0', '0', '÷', '1', '0', '0', '0', '='],
+      wrong: [
+        { test: function (r) { return MG.calc.near(r, 15); }, msg: '15 mL면 150 ppm이 돼요.\n1,000 × V = 15 × 100 → V = 15 × 100 ÷ 1,000.' },
+        { test: function (r) { return [1500, 15000, 150000, 1500000].some(function (v) { return MG.calc.near(r, v); }); }, msg: '곱하기만 했어요 — 1,000으로 나눠요.\nV = 15 × 100 ÷ 1,000.' },
+        { test: function (r) { return MG.calc.near(r, .15) || MG.calc.near(r, .015); }, msg: '자릿수가 달라요 — 0의 개수와 순서를 확인해요.\nV = 15 × 100 ÷ 1,000.' }
       ],
+      miss: '1,000 × V = 15 × 100 →\nV = 15 × 100 ÷ 1,000 을 눌러 봐요.',
+      ok: '맞아요. 15 × 100 ÷ 1,000 = 1.5\n원액 1.5 mL가 필요해요.',
       run: function () {
         say('1,000 ppm × V = 15 ppm × 100 mL\nV = 1.5 mL예요.', 'ok');
         return tween(S, 'eqV', 1, .4).then(function () { return wait(400); }).then(function () { tween(S, 'calc', 0, .3); say('다시 0까지 채우고\n15 ppm 플라스크로 가요.', 'ok'); return camTo('refill', .4); })
@@ -274,7 +279,7 @@
           .then(function () { camTo('f2', .45); return A.toFlask(2, .38); })
           .then(function () { return A.deliver(2, 1.5, .34); });
       }
-    },
+    }),
     {
       id: 'left', name: '남은 원액', cam: 'waste', setup: function () { held(LY(1.5), FX[2] - 8, RY_F); S.fv = [.5, 1, 1.5]; },
       enter: function () { return A.to(WST, RY_WIN, 1); },   // 폐액 비커 안으로
@@ -305,7 +310,7 @@
     zero: [60, 30, 640, 470],
     tilt: [130, -150, 930, 390],   // v2.5 공세척에서 피펫을 눕혀 돌리는 동안 — 피펫이 화면 위로 나가 보이지 않았다
     waste: [WST - 270, 280, WST + 270, 860],
-    calc: [440, 170, 1160, 620],
+    get calc() { return MG.calc.room([440, 170, 1160, 620]); },   // v3.2 f15 계산 카드 — 오른쪽 계산기 판이 덮지 않는 자리에(js/calc.js)
     clear: [620, 130, 1620, 840]
   };
   // 세로 화면(390×844 · 820×1180)용 상자 — 주인공(손·피펫·확대경·플라스크)을 좁게 잡아 무대 폭을 채운다. 없는 이름은 가로 상자 그대로
@@ -316,7 +321,7 @@
     dip: [130, 360, 630, 860],
     zero: [60, 30, 640, 500],
     waste: [WST - 170, 380, WST + 170, 860],
-    calc: [450, 200, 1150, 590]
+    get calc() { return MG.calc.room([450, 200, 1150, 590]); }      // v3.2 계산기 판이 아래 절반 — 카드는 위 절반에
   };
   FX.forEach(function (x, i) {
     CAMS['f' + i] = [x - 230, 290, x + 230, 850];       // 플라스크 전체 + 피펫 아랫부분(손은 위로 벗어남)

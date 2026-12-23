@@ -24,4 +24,24 @@
 @media (max-width: 560px) { .cv-chip { font-size: 16.5px; padding: 6px 11px; min-height: 40px; } .cv-tray { gap: 7px; } }
 
 /* v2.5 자막 뒤로 그림이 비치지 않게 */
-.sc-cv #sv { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - clamp(20px, 2.15vw, 30px) * 3 - 3.2% - 46px), transparent calc(100% - clamp(20px, 2.15vw, 30px) * 3 - 3.2% - 6px)); mask-image: linear-gradient(to bottom, #000 calc(100% - clamp(20px, 2.15vw, 30px) * 3 - 3.2% - 46px), transparent calc(100% - clamp(20px, 2.15vw, 30px) * 3 - 3.2% - 6px)); }
+.sc-cv #sv { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--capfs) * 3 - 2% - 46px), transparent calc(100% - var(--capfs) * 3 - 2% - 6px)); mask-image: linear-gradient(to bottom, #000 calc(100% - var(--capfs) * 3 - 2% - 46px), transparent calc(100% - var(--capfs) * 3 - 2% - 6px)); }
+
+/* v3.0 볼펜으로 점 찍기 — 아래 띠: 연습/실제 몇 번째 · 찍을 좌표 · (다시 하는 사람만) 연습 건너뛰기 */
+.cv-dot { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; opacity: 0; transform: translateY(8px); transition: opacity .35s ease, transform .45s cubic-bezier(.2, .9, .2, 1); }
+.cv-dot.in { opacity: 1; transform: none; }
+.cv-dot.fin { opacity: .45; }
+.cv-dot-k { font-size: 15px; font-weight: 800; color: #fff; background: var(--acc); border-radius: 999px; padding: 6px 14px; }
+.cv-dot b { font-size: 24px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cv-dot-skip { font: inherit; font-size: 15px; font-weight: 700; color: var(--acc-d); background: #fff; border: 1.5px solid var(--lav-3); border-radius: 12px; padding: 8px 14px; min-height: 44px; cursor: pointer; }
+@media (max-width: 560px) { .cv-dot { gap: 9px; } .cv-dot b { font-size: 20px; } .cv-dot-k { font-size: 13px; padding: 5px 11px; } }
+/* v3.0 모눈 크게 보기 단추 — 확대 전에는 안내(누를 수 없음), 확대하면 「전체 보기」 */
+.cv-zoom { position: absolute; top: 12px; right: 14px; z-index: 4; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink-3); background: rgba(255, 255, 255, .92); border: 1.5px solid var(--lav-3); border-radius: 999px; padding: 7px 14px; pointer-events: none; }
+.cv-zoom.on { color: #fff; background: var(--acc); border-color: var(--acc); pointer-events: auto; cursor: pointer; min-height: 44px; }
+#choices .cv-zoom { position: static; order: 2; flex: none; align-self: center; }   /* v3.1 아래 띠 안 — 그림을 가리지 않게 */
+#choices .cv-dot { width: auto; flex: 1 1 auto; }
+/* v3.1 세로로 든 태블릿 — 이 파트만 화면을 90° 돌려 가로 모눈으로(나머지 파트는 세로 그대로) */
+html.rot, html.rot body { overflow: hidden; }
+html.rot #app { position: fixed; left: 0; top: 0; width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
+.cv-turn { position: fixed; left: 50%; top: 50%; z-index: 50; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 34px; border-radius: 20px; background: rgba(35, 37, 58, .9); color: #fff; text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, .25); transition: opacity .5s; cursor: pointer; }
+.cv-turn b { font-size: 64px; line-height: 1; } .cv-turn span { font-size: 22px; font-weight: 800; } .cv-turn small { font-size: 16px; opacity: .8; }
+.cv-turn.out { opacity: 0; }

@@ -192,7 +192,7 @@
     var sp = spec(), s = live; if (!sp || !s || !s.cells) return;
     var hide = s.view === 'screen' || s.view === 'lcd' || s.lcdZoom, t = target(s), off = Math.min(frame.clientWidth, frame.clientHeight) * .066;
     if (!tags) { tags = document.createElement('div'); tags.className = 's3d-tags'; wrap.appendChild(tags); }
-    var seen = {};
+    var seen = {}, L = [];
     Object.keys(s.cells).forEach(function (id) {
       seen[id] = 1;
       var b = tags.querySelector('[data-id="' + id + '"]');
@@ -208,7 +208,18 @@
       if (b.textContent !== txt) b.textContent = txt;
       b.setAttribute('aria-label', (TAGN[id] || id) + ' 셀 돌리기');
       b.classList.toggle('now', now); b.classList.toggle('in', !!c.slot); b.classList.toggle('turn', turn);
-      b.style.transform = 'translate(-50%,-100%) translate(' + pt.x + 'px,' + Math.round(pt.y - off - (now ? 24 : 0)) + 'px)';
+      L.push({ b: b, x: pt.x, y: pt.y - off, now: now });
+    });
+    // v2.9 멀리서 보면 셀 간격이 이름표보다 좁아 5·10·15·미지가 겹쳐 안 보였다 → 겹치는 것만 위아래로 엇갈려 놓는다(가로 위치는 제 셀 그대로)
+    var row = L.filter(function (o) { return !o.now; }).sort(function (a, c) { return a.x - c.x; }), ends = [], top = 0, h = 0;
+    row.forEach(function (o) {
+      var w = o.b.offsetWidth, lv = 0; h = Math.max(h, o.b.offsetHeight);
+      while (lv < 2 && ends[lv] != null && o.x - w / 2 < ends[lv] + 3) lv++;
+      ends[lv] = o.x + w / 2; o.lv = lv; top = Math.max(top, lv);
+    });
+    L.forEach(function (o) {
+      var dy = o.now ? 24 + top * (h + 14) : (o.lv || 0) * (h + 4);
+      o.b.style.transform = 'translate(-50%,-100%) translate(' + o.x + 'px,' + Math.round(o.y - dy) + 'px)';
     });
     Array.prototype.slice.call(tags.children).forEach(function (b) { if (!seen[b.getAttribute('data-id')]) b.remove(); });
   }

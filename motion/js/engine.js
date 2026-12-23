@@ -42,14 +42,17 @@
   function fit(box) {
     var W = stageEl.clientWidth || 1600, H = stageEl.clientHeight || 900;
     var fs = parseFloat(getComputedStyle(capT).fontSize) || 26;
-    var band = fs * 1.5 * 2 + H * .032 + 40;
+    var band = fs * 1.5 * 2 + H * .02 + 28;   // v3.0 자막 띠를 줄여 그림을 크게
     var bw = box[2] - box[0], bh = box[3] - box[1];
-    var kf = box[4] || .9;   // 선택: 피사체 상자 5번째 값 = 높이를 쓰는 비율(기본 .9). 칠판처럼 세로로 꽉 채워야 하는 상자가 1 을 쓴다
+    var kf = box[4] || .95;   // 선택: 피사체 상자 5번째 값 = 높이를 쓰는 비율(기본 .9). 칠판처럼 세로로 꽉 채워야 하는 상자가 1 을 쓴다
     var k = Math.min(W * .92 / bw, (H - band) * kf / bh);
     var vw = W / k, vh = H / k, top = (H - band) / k;
     return [(box[0] + box[2]) / 2 - vw / 2, (box[1] + box[3]) / 2 - top / 2, vw, vh];
   }
   var cam = { x: 0, y: 0, w: 1600, h: 900 };
+  /** v3.0 장면이 카메라를 직접 둔다(두 손가락 확대·이동) — 돌던 카메라 움직임(숨쉬기 등)은 멈춘다 */
+  function camView(x, y, w, h) { tweens = tweens.filter(function (t) { if (t.o === cam) { t.res(); return false; } return true; }); cam.x = x; cam.y = y; cam.w = w; cam.h = h; }
+  function camNow() { return { x: cam.x, y: cam.y, w: cam.w, h: cam.h }; }
   function camSet(name) { camName = name; sv.setAttribute('data-cam', name); var c = fit(CAM[name]); cam.x = c[0]; cam.y = c[1]; cam.w = c[2]; cam.h = c[3]; }
   function camTo(name, sec) {
     camName = name; sv.setAttribute('data-cam', name);
@@ -294,7 +297,7 @@
   function start(from) {
     from = from > 0 && from < STEPS.length ? from : 0;
     runId++;
-    tweens.forEach(function (w) { w.res(); }); tweens = [];
+    tweens = []; waits = [];   // fix83 앞 판의 tween·wait 약속은 풀지 않고 버린다 — 풀어 주면 '이 파트 다시' 뒤에도 앞 판 run() 사슬이 새 판 상태(카메라·자막·답안지 칸)에 이어 그렸다
     clearTimeout(capTimer); clearTimeout(backT); backT = null; fast(0);
     reshuffle(); again = true;
     SC.fresh(); E.title = 0; miss = 0; idx = -1; busy = true;
@@ -386,6 +389,6 @@
     scene: register,
     el: $, tween: tween, wait: wait, until: until, later: later,
     ease: { io: easeIO, out: easeOut, sb: easeSB, back: easeBack },
-    say: say, camTo: camTo, camSet: camSet
+    say: say, camTo: camTo, camSet: camSet, camView: camView, camNow: camNow
   };
 })();

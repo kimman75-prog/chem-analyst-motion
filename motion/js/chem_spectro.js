@@ -237,13 +237,13 @@
   }
 
   // ───────────────────────────── 답안지(기록지) — 지역 좌표 (0,0)–(620,800). 장면이 <g transform> 으로 놓는다
-  //  칸 값 id: shV0 Blank · shV1 5 · shV2 10 · shV3 15 · shV4 미지(최종값) · shV5 범위 밖 · shV6 검량선 농도 · shV7 원액 농도 · shV8 희석배수 계산 · shV9 답
+  //  칸 값 id: shV0 Blank · shV1 5 · shV2 10 · shV3 15 · shV4 미지(최종값) · shV5 범위 밖 · shV6 검량선 농도 · shV7 원액 농도 · shV8 희석배수 계산 · shV8r 반올림(≒ 14.29 — shV8 바로 뒤, fix81) · shV9 답
   //  감독 날인 id: shS0–shS5(표) · shS6(범위 밖)
   var SH = {};
   function wfield(k, x, y, w, size, anchor) {
     SH[k] = { x: x, y: y, w: w };
     return '<clipPath id="' + k + 'C"><rect id="' + k + 'R" x="' + (x - 4) + '" y="' + (y - size - 6) + '" width="0" height="' + (size + 16) + '"/></clipPath>' +
-      '<text id="' + k + '" x="' + x + '" y="' + y + '" clip-path="url(#' + k + 'C)" style="' + st(size, 700, '#1a1a1a', 'font-variant-numeric:tabular-nums;font-family:\'Noto Sans KR\',sans-serif' + (anchor ? ';text-anchor:' + anchor : '')) + '"></text>';
+      '<text id="' + k + '" data-w="' + w + '" x="' + x + '" y="' + y + '" clip-path="url(#' + k + 'C)" style="' + st(size, 700, '#1a1a1a', 'font-variant-numeric:tabular-nums;font-family:\'Noto Sans KR\',sans-serif' + (anchor ? ';text-anchor:' + anchor : '')) + '"></text>';
   }
   function sstamp(id, x, y) {
     SH[id] = { x: x, y: y };
@@ -251,83 +251,159 @@
       '<circle r="17" fill="#fff" fill-opacity=".4" stroke="#c0505a" stroke-width="2.4"/>' +
       T(0, 5.5, '감독', st(13, 800, '#c0505a', 'text-anchor:middle')) + '</g>';
   }
-  function sheet() {
-    var o = [], k = [];
-    o.push('<rect x="0" y="0" width="620" height="800" rx="18" fill="#ffffff" stroke="#d6d9f0" stroke-width="2.5" filter="url(#fSh)"/>');
-    o.push('<rect x="18" y="0" width="584" height="9" rx="4.5" fill="#8a90c8"/>');
-    o.push(T(28, 48, '화학분석기능사 실기 · 흡광광도법(KMnO₄)', st(15, 700, '#8a90c8')));
-    o.push(T(28, 86, '답 안 지', st(30, 800, INK, 'letter-spacing:.2em')));
-    o.push('<rect x="452" y="54" width="140" height="40" rx="10" fill="#eef0fb" stroke="#c9cdec" stroke-width="1.8"/>' + T(522, 81, '비번호 07', st(18, 800, DEEP, 'text-anchor:middle')));
-    o.push('<rect x="28" y="104" width="564" height="2" fill="#e9ebf7"/>');
-    // 1. 표
-    o.push(T(28, 140, '1. 흡광도 측정 결과', st(19, 800, DEEP)));
-    var cols = [[28, 96, '구분'], [124, 82, 'Blank'], [206, 82, '5 ppm'], [288, 82, '10 ppm'], [370, 82, '15 ppm'], [452, 140, '미지시료(최종값)']];
-    var ty = 156, rh = [44, 58, 50];
-    o.push('<rect x="28" y="' + ty + '" width="564" height="' + (rh[0] + rh[1] + rh[2]) + '" fill="none" stroke="#9aa0cf" stroke-width="2"/>');
-    o.push('<rect x="28" y="' + ty + '" width="564" height="' + rh[0] + '" fill="#f4f5fc"/>');
-    o.push('<path d="M28 ' + (ty + rh[0]) + ' H592 M28 ' + (ty + rh[0] + rh[1]) + ' H592" stroke="#9aa0cf" stroke-width="1.6"/>');
-    cols.forEach(function (c, i) {
-      if (i) o.push('<path d="M' + c[0] + ' ' + ty + ' V' + (ty + rh[0] + rh[1] + rh[2]) + '" stroke="#9aa0cf" stroke-width="1.6"/>');
-      o.push(T(c[0] + c[1] / 2, ty + 28, c[2], st(i === 5 ? 15 : 16, 800, INK, 'text-anchor:middle')));
+  /** 다 그린 검량선 가운데 수험자가 볼펜으로 쓴 것(모눈 좌표 그대로 — 카드 290–1310 × 168–868): y 눈금 숫자 · 축 이름 · 직선 · 점과 좌표 */
+  function inked() {
+    var o = [];
+    ['0.05', '0.10', '0.15', '0.20', '0.25'].forEach(function (s, i) { o.push(T(406, gy(.05 * (i + 1)) + 8, s, st(21, 800, '#1a1a1a', 'text-anchor:end'))); });
+    o.push(T(520, 245, '흡광도(A)', st(22, 800, '#1a1a1a', 'text-anchor:middle')));
+    o.push(T(1224, 832, '농도(ppm)', st(22, 800, '#1a1a1a', 'text-anchor:middle')));
+    o.push('<path d="M' + gx(0) + ' ' + gy(0) + ' L' + gx(15) + ' ' + gy(.225) + '" stroke="#1a1a1a" stroke-width="4" stroke-linecap="round"/>');
+    [[5, .075, '(5, 0.075)'], [10, .15, '(10, 0.150)'], [15, .225, '(15, 0.225)']].forEach(function (p) {
+      var x = gx(p[0]), y = gy(p[1]);
+      o.push('<circle cx="' + x + '" cy="' + y + '" r="8" fill="#1a1a1a"/>' + T(x - 69, y - 26, p[2], st(19, 800, '#1a1a1a', 'text-anchor:middle')));
     });
-    o.push(T(76, ty + rh[0] + 36, '흡광도', st(16, 800, INK, 'text-anchor:middle')));
-    o.push(T(76, ty + rh[0] + rh[1] + 31, '감독 확인', st(15, 800, INK, 'text-anchor:middle')));
+    return o.join('');
+  }
+  /** v3.1 다 그린 검량선 카드(모눈 카드 + 볼펜) */
+  function miniGraph() { return grid() + inked(); }
+  /** v3.3 답안지에 인쇄된 모눈(회색 — 흑백 시험지) · 0–16 ppm × 0–0.25 · 작은 칸 0.2 ppm × 0.005(⑥ 모눈과 같은 칸) */
+  function paperGrid() {
+    var a = [], b = [], c = [], top = G.oy - 500;
+    for (var i = 0; i <= 80; i++) { var x = G.ox + i * 10, d = 'M' + x + ' ' + top + ' V' + G.oy; (i % 10 === 0 ? c : i % 5 === 0 ? b : a).push(d); }
+    for (var j = 0; j <= 50; j++) { var y = G.oy - j * 10, e = 'M' + G.ox + ' ' + y + ' H' + (G.ox + G.w); (j % 10 === 0 ? c : j % 5 === 0 ? b : a).push(e); }
+    return '<path d="' + a.join(' ') + '" stroke="#d9d9de" stroke-width="1.2"/><path d="' + b.join(' ') + '" stroke="#bdbdc4" stroke-width="1.5"/><path d="' + c.join(' ') + '" stroke="#96969f" stroke-width="2"/>' +
+      [0, 5, 10, 15].map(function (p) { return T(gx(p), G.oy + 32, String(p), st(24, 700, '#1d1d1f', 'text-anchor:middle')); }).join('');   // fix81 x 눈금 숫자는 시험지에 인쇄돼 있다(책 586쪽 · 설계 S25) — y 숫자는 수험자가
+  }
+  /** v3.3 인쇄된 모눈 위에 볼펜으로 그린 검량선(축 · x 눈금 숫자 · 축 이름 · 점 · 직선) — 카드 바탕·색 모눈 없이 */
+  function sheetGraph() {
+    var top = G.oy - 500;
+    return '<path d="M' + G.ox + ' ' + G.oy + ' H' + (G.ox + G.w + 26) + ' M' + (G.ox + G.w + 14) + ' ' + (G.oy - 8) + ' L' + (G.ox + G.w + 26) + ' ' + G.oy + ' L' + (G.ox + G.w + 14) + ' ' + (G.oy + 8) + '" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M' + G.ox + ' ' + G.oy + ' V' + (top - 26) + ' M' + (G.ox - 8) + ' ' + (top - 14) + ' L' + G.ox + ' ' + (top - 26) + ' L' + (G.ox + 8) + ' ' + (top - 14) + '" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+      inked();   // fix81 x 눈금 숫자(0·5·10·15)는 인쇄 — paperGrid()
+  }
+  /** fix81 답안지 2번 그래프에 남기는 읽기(볼펜 검정) — 세로축 0.105 에서 가로 점선 → 검량선과 만난 점 → 세로 점선으로 가로축 7.00 · 모눈 좌표 */
+  function readMarks(on) {
+    var y = gy(.105), x = gx(7), d = '" fill="none" stroke="#1a1a1a" stroke-width="2.6" stroke-dasharray="9 7"/>';
+    return '<g id="shRd" opacity="' + (on ? 1 : 0) + '"><path d="M' + G.ox + ' ' + y + ' H' + x + d + '<path d="M' + x + ' ' + y + ' V' + G.oy + d +
+      '<circle cx="' + x + '" cy="' + y + '" r="7" fill="#1a1a1a"/>' + T(G.ox + 12, y - 12, '(0.105)', st(19, 800, '#1a1a1a')) +
+      '<path d="M' + x + ' ' + (G.oy + 52) + ' V' + (G.oy + 10) + ' M' + (x - 7) + ' ' + (G.oy + 20) + ' L' + x + ' ' + (G.oy + 10) + ' L' + (x + 7) + ' ' + (G.oy + 20) + '" fill="none" stroke="#1a1a1a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+      T(x, G.oy + 76, '(7.00)', st(19, 800, '#1a1a1a', 'text-anchor:middle')) + '</g>';
+  }
+  // v3.3 답안지 = 실제 시험지처럼 흑백 두 장(사용자 2026-12-23 「1페이지에 측정 + 모눈종이, 2페이지에 나머지」 「이렇게 흑백으로 하는게 실제 시험지와 유사함」
+  //   — 책 585~586쪽 답안지(예시)의 짜임을 SVG 로 직접 다시 조판. 그림을 옮겨 오지 않는다)
+  //   1쪽: 국가기술자격 실기 답안지 · 종목/비번호/감독확인 · 1 흡광도 측정(표 · 범위 밖 표) · 2 검량선 작성(인쇄된 모눈 — ⑥ 에서 가로로 돌려 그린 것이 여기에 들어온다)
+  //   2쪽: 3 미지시료 흡광도값·농도(표) · 4 희석배수(계산과정 : 쪽 끝까지 넓은 빈칸 · 답 :   배)
+  var PH = 880, BK = '#1d1d1f', GR = '#4a4a50', LN = '#a2a2a9', SHD = '#ededf0', YIN = '#707076';
+  // 2번 모눈 자리: 검량선 카드(290–1310 × 168–868)에서 그림이 있는 곳(x 340–1300 · y 222–842)을 폭 564 에 맞춘다 — SLOT = 카드 왼쪽 위(290, 168)가 놓이는 답안지 자리와 배율
+  var GS = 564 / 960, GTOP = 474, SLOT = { x: 28 - 50 * GS, y: GTOP - 54 * GS, s: GS };
+  function hl(x1, x2, y, w, c) { return '<path d="M' + x1 + ' ' + y + ' H' + x2 + '" stroke="' + (c || BK) + '" stroke-width="' + w + '"/>'; }
+  function vl(x, y1, y2) { return '<path d="M' + x + ' ' + y1 + ' V' + y2 + '" stroke="' + LN + '" stroke-width=".9"/>'; }
+  function shade(x, y, w, h) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + SHD + '"/>'; }
+  function paper(o, x0, y0, pg) {
+    o.push('<rect x="' + x0 + '" y="' + y0 + '" width="620" height="' + PH + '" rx="3" fill="#ffffff" stroke="#c6c6cc" stroke-width="1.6" filter="url(#fSh)"/>');
+    o.push(T(x0 + 310, y0 + PH - 18, pg + ' / 2', st(13, 700, '#7a7a80', 'text-anchor:middle')));
+  }
+  function badge(o, x, y, n, title, size) {   // 번호 네모(검정) + 문제 글
+    o.push('<rect x="' + x + '" y="' + (y - 16) + '" width="20" height="20" rx="2" fill="' + BK + '"/>' + T(x + 10, y - 1, String(n), st(14, 800, '#ffffff', 'text-anchor:middle')));
+    o.push(T(x + 30, y, title, st(size || 18, 800, BK)));
+  }
+  function head(o) {   // 1쪽 머리: 제목 · 종목/비번호/감독확인 한 줄
+    o.push(T(310, 50, '국가기술자격 실기 답안지', st(25, 800, BK, 'text-anchor:middle;letter-spacing:.08em')));
+    var hy = 68, hh = 32, cs = [[28, 62, '종 목', 1], [90, 170, '화학분석기능사', 0], [260, 70, '비번호', 1], [330, 70, '', 0], [400, 84, '감독확인', 1], [484, 108, '', 0]];
+    cs.forEach(function (c, i) {
+      if (c[3]) o.push(shade(c[0], hy, c[1], hh));
+      if (i) o.push(vl(c[0], hy, hy + hh));
+      if (c[2]) o.push(T(c[0] + c[1] / 2, hy + 21, c[2], st(13.5, c[3] ? 700 : 600, BK, 'text-anchor:middle')));
+    });
+    o.push(T(365, hy + 23, '07', st(18, 700, '#1a1a1a', 'text-anchor:middle')));   // 비번호(수험자가 볼펜으로)
+    o.push(hl(28, 592, hy, 1.8) + hl(28, 592, hy + hh, 1.2));
+  }
+  function page2(o, x0, y0) {
+    var k = [];
+    o.push('<g id="shP2">');
+    paper(o, x0, y0, 2);
+    // 3 — 미지시료 흡광도값 | 미지시료 농도(소수점 둘째자리까지)
+    badge(o, x0 + 28, y0 + 64, 3, '측정한 미지시료의 흡광도값과 그래프에 대응하는 미지시료 농도를 적으시오.', 15);
+    var ty = y0 + 80, th = [32, 46], tb = ty + th[0] + th[1];
+    o.push(shade(x0 + 28, ty, 564, th[0]) + hl(x0 + 28, x0 + 592, ty + th[0], .9, LN) + vl(x0 + 310, ty, tb) + hl(x0 + 28, x0 + 592, ty, 1.8) + hl(x0 + 28, x0 + 592, tb, 1.2));
+    o.push(T(x0 + 169, ty + 21, '미지시료 흡광도값', st(13.5, 700, BK, 'text-anchor:middle')));
+    o.push(T(x0 + 451, ty + 21, '미지시료 농도(소수점 둘째자리까지)', st(13.5, 700, BK, 'text-anchor:middle')));
+    o.push('<g id="shV4b" opacity="0">' + T(x0 + 169, ty + th[0] + 32, '0.105', st(24, 700, '#1a1a1a', 'text-anchor:middle;font-variant-numeric:tabular-nums')) + '</g>');   // 희석 시료를 재서 최종값을 적은 뒤에만 보인다
+    k.push(wfield('shV6', x0 + 451, ty + th[0] + 32, 200, 24, 'middle'));
+    // 4 — 계산과정 : (계산을 해야 하므로 쪽 끝까지 넓은 빈칸 — 사용자 2026-12-23) · 답 :   배
+    var dy = y0 + 214;
+    badge(o, x0 + 28, dy, 4, '지급된 미지시료를 표준용액을 기준으로 몇 배 희석되어 있는지 계산과정을 통해', 14.5);
+    o.push(T(x0 + 58, dy + 22, '희석배수를 결정하시오(단, 계산과정은 소수점 둘째자리까지 적용하시오).', st(14.5, 800, BK)));
+    o.push(T(x0 + 44, dy + 66, '계산과정 :', st(15, 600, BK)));
+    k.push(wfield('shV7', x0 + 60, dy + 108, 520, 21));
+    k.push(wfield('shV8', x0 + 60, dy + 150, 520, 21));
+    k.push(wfield('shV8r', x0 + 60, dy + 150, 130, 21).replace('<text id="shV8r"', '<text id="shV8r" data-after="shV8"'));   // fix81 반올림(≒ 14.29)은 ⑧ A06 에서 — 자리는 write() 가 shV8 글 길이로 잡는다
+    o.push(T(x0 + 44, y0 + 806, '답 :', st(15, 600, BK)));
+    k.push(wfield('shV9', x0 + 150, y0 + 807, 110, 24, 'middle'));
+    o.push(T(x0 + 216, y0 + 806, '배', st(15, 600, BK)));
+    o.push(k.join('\n') + '</g>');
+  }
+  /** opt.graph: 2번 모눈에 다 그린 검량선이 있는 답안지(⑥ 검량선을 마친 뒤) · opt.p2: 2쪽을 놓을 자리 {x, y}(답안지 좌표) — 없으면 1쪽만 */
+  function sheet(opt) {
+    opt = opt || {};
+    var o = [], k = [];
+    paper(o, 0, 0, 1);
+    head(o);
+    // 1 흡광도 측정 — 표(칸 자리는 v3.2 와 같다: 측정·답안 장면의 강조 상자·펜이 이 자리를 쓴다)
+    badge(o, 28, 140, 1, '흡광도 측정');
+    var cols = [[28, 96], [124, 82], [206, 82], [288, 82], [370, 82], [452, 140]];
+    var ty = 156, rh = [44, 58, 50], tb = ty + rh[0] + rh[1] + rh[2];
+    o.push(shade(28, ty, 564, rh[0]) + shade(28, ty + rh[0], 96, rh[1] + rh[2]));
+    o.push(hl(28, 592, ty + rh[0], .9, LN) + hl(28, 592, ty + rh[0] + rh[1], .9, LN));
+    cols.forEach(function (c, i) { if (i) o.push(vl(c[0], ty, tb)); });
+    o.push(hl(28, 592, ty, 1.8) + hl(28, 592, tb, 1.2));
+    o.push(T(76, ty + 19, '농도', st(13.5, 700, BK, 'text-anchor:middle')) + T(76, ty + 36, '(ppm)', st(13, 600, BK, 'text-anchor:middle')));
+    ['Blank', '5', '10', '15'].forEach(function (t, i) { var c = cols[i + 1]; o.push(T(c[0] + c[1] / 2, ty + 28, t, st(15, 700, BK, 'text-anchor:middle'))); });
+    o.push(T(522, ty + 19, '미지시료', st(13.5, 700, BK, 'text-anchor:middle')) + T(522, ty + 36, '(최종값)', st(13, 600, BK, 'text-anchor:middle')));
+    o.push(T(76, ty + rh[0] + 35, '흡광도값', st(14, 700, BK, 'text-anchor:middle')));
+    o.push(T(76, ty + rh[0] + rh[1] + 30, '감독위원 날인', st(12.5, 700, BK, 'text-anchor:middle')));
     for (var i = 1; i < 6; i++) {
       var c = cols[i], cx = c[0] + c[1] / 2;
+      o.push(T(cx, ty + rh[0] + rh[1] + 31, '(인)', st(13, 600, YIN, 'text-anchor:middle')));
       k.push(wfield('shV' + (i - 1), cx, ty + rh[0] + 38, c[1] - 8, 24, 'middle'));
       k.push(sstamp('shS' + (i - 1), cx, ty + rh[0] + rh[1] + 25));
     }
-    // 범위 밖
-    var by = ty + rh[0] + rh[1] + rh[2] + 18;
+    // 범위 밖 — 안내 글 · 미지시료 흡광도값 | 감독위원 날인 | –
+    var ny = tb + 22, oy = ny + 28, oh = [30, 40], ob = oy + oh[0] + oh[1];
     o.push('<g id="shOut">');
-    o.push('<rect x="28" y="' + by + '" width="564" height="56" fill="none" stroke="#9aa0cf" stroke-width="2"/>');
-    o.push('<rect x="28" y="' + by + '" width="250" height="56" fill="#f4f5fc"/>');
-    o.push('<path d="M278 ' + by + ' V' + (by + 56) + ' M452 ' + by + ' V' + (by + 56) + '" stroke="#9aa0cf" stroke-width="1.6"/>');
-    o.push(T(153, by + 24, '표준용액의 범위를', st(15, 800, INK, 'text-anchor:middle')));
-    o.push(T(153, by + 44, '벗어난 경우(흡광도)', st(15, 800, INK, 'text-anchor:middle')));
-    o.push(T(462, by + 34, '감독', st(14, 800, '#8a90c8')));
+    o.push(T(28, ny, '미지시료의 흡광도값이 표준용액의 범위를 벗어난 경우 다음 공란에 감독관 입회하에', st(12.5, 500, GR)));
+    o.push(T(28, ny + 17, '수험자가 직접 흡광도값을 기재하고 최종값은 위 표에 쓰시오.', st(12.5, 500, GR)));
+    o.push(shade(28, oy, 400, oh[0]) + hl(28, 428, oy + oh[0], .9, LN) + vl(228, oy, ob) + vl(428, oy, ob) + hl(28, 592, oy, 1.8) + hl(28, 592, ob, 1.2));
+    o.push(T(128, oy + 20, '미지시료 흡광도값', st(13.5, 700, BK, 'text-anchor:middle')) + T(328, oy + 20, '감독위원 날인', st(13.5, 700, BK, 'text-anchor:middle')));
+    o.push(T(510, oy + 41, '–', st(15, 600, GR, 'text-anchor:middle')) + T(328, oy + oh[0] + 26, '(인)', st(13, 600, YIN, 'text-anchor:middle')));
     o.push('</g>');
-    k.push(wfield('shV5', 365, by + 38, 160, 24, 'middle'));
-    k.push(sstamp('shS5', 540, by + 28));
-    // 2. 검량선
-    var gy = by + 100;
-    o.push(T(28, gy, '2. 검량선 — 모눈종이(별지)에 작성', st(19, 800, DEEP)));
-    // 3. 농도
-    var cy3 = gy + 50;
-    o.push(T(28, cy3, '3. 검량선에서 읽은 농도', st(19, 800, DEEP)));
-    o.push('<rect x="28" y="' + (cy3 + 14) + '" width="564" height="56" fill="none" stroke="#9aa0cf" stroke-width="2"/>');
-    o.push('<path d="M300 ' + (cy3 + 14) + ' V' + (cy3 + 70) + '" stroke="#9aa0cf" stroke-width="1.6"/>');
-    o.push(T(44, cy3 + 50, '흡광도', st(16, 800, '#8a90c8')));
-    o.push('<g id="shV4b" opacity="0">' + T(130, cy3 + 51, '0.105', st(24, 700, '#1a1a1a', 'font-variant-numeric:tabular-nums')) + '</g>');   // 희석 시료를 재서 최종값을 적은 뒤에만 보인다
-    o.push(T(316, cy3 + 50, '농도', st(16, 800, '#8a90c8')));
-    o.push(T(560, cy3 + 50, 'ppm', st(17, 700, INK, 'text-anchor:end')));
-    k.push(wfield('shV6', 380, cy3 + 51, 110, 24));
-    // 4. 희석배수
-    var dy = cy3 + 120;
-    o.push(T(28, dy, '4. 미지시료 농도 · 희석배수', st(19, 800, DEEP)));
-    o.push('<rect x="28" y="' + (dy + 14) + '" width="564" height="150" fill="none" stroke="#9aa0cf" stroke-width="2"/>');
-    o.push('<path d="M28 ' + (dy + 108) + ' H592" stroke="#9aa0cf" stroke-width="1.6"/>');
-    o.push(T(44, dy + 42, '계산과정', st(15, 800, '#8a90c8')));
-    k.push(wfield('shV7', 44, dy + 70, 540, 21));
-    k.push(wfield('shV8', 44, dy + 98, 540, 21));
-    o.push(T(44, dy + 142, '답', st(16, 800, '#8a90c8')));
-    o.push(T(560, dy + 142, '배', st(17, 700, INK, 'text-anchor:end')));
-    k.push(wfield('shV9', 380, dy + 143, 120, 24));
-    o.push('<rect id="shHi" x="0" y="0" width="0" height="0" rx="10" fill="none" stroke="#6e76c8" stroke-width="3.4" opacity="0"/>');
-    return o.join('\n') + '\n' + k.join('\n');
+    k.push(wfield('shV5', 128, oy + oh[0] + 29, 170, 24, 'middle'));
+    k.push(sstamp('shS5', 328, oy + oh[0] + 20));
+    // 2 검량선 작성 — 답안지에 인쇄된 모눈
+    badge(o, 28, 462, 2, '검량선 작성');
+    var gt = 'translate(' + r2(SLOT.x) + ' ' + r2(SLOT.y) + ') scale(' + SLOT.s.toFixed(4) + ') translate(-290 -168)';
+    o.push('<g transform="' + gt + '">' + paperGrid() + '</g>');
+    if (opt.graph) o.push('<g id="shG"><g transform="' + gt + '">' + sheetGraph() + readMarks(opt.read) + '</g></g>');   // fix81 opt.read: 읽기 점선이 보이는 답안지(⑨) — ⑧ 은 3번을 읽은 뒤 shRd 를 띄운다
+    var out = o.join('\n') + '\n' + k.join('\n');
+    if (opt.p2) { var o2 = []; page2(o2, opt.p2.x, opt.p2.y); out += '\n' + o2.join('\n'); }
+    return out + '\n<rect id="shHi" x="0" y="0" width="0" height="0" rx="10" fill="none" stroke="#6e76c8" stroke-width="3.4" opacity="0"/>';
   }
   /** 칸에 쓰기: v 0–1(글자가 왼쪽부터 드러남). text 를 주면 글자를 바꾼다 */
   function write(k, v, text) {
-    var t = $(k), R = $(k + 'R'), f = SH[k]; if (!t || !R || !f) return;
+    var t = $(k), R = $(k + 'R'), f = fieldOf(t); if (!t || !R || !f) return;
     if (text != null && t.textContent !== text) t.textContent = text;
+    var af = t.getAttribute('data-after'), ta = af && $(af);   // fix81 앞 칸 글 바로 뒤에 잇대어 쓰는 칸(shV8r) — 글꼴이 늦게 와도 매번 다시 잰다
+    if (ta) { var aw = 0; try { aw = ta.getComputedTextLength(); } catch (e) { aw = 0; } f.x = Math.round(+ta.getAttribute('x') + aw + 5); t.setAttribute('x', f.x); }   // fix83 간격 = 띄어쓰기 한 칸(≈ .22 em) — 10 은 두 칸으로 보였다
     if (k === 'shV4' && $('shV4b')) $('shV4b').setAttribute('opacity', v >= 1 ? 1 : 0);
     var anchorMid = t.style.textAnchor === 'middle';
     var x0 = anchorMid ? f.x - f.w / 2 : f.x;
     R.setAttribute('x', r1(x0 - 4)); R.setAttribute('width', r1((f.w + 8) * Math.max(0, Math.min(1, v))));
   }
   /** 펜 끝 자리(쓰는 중 v) — 지역 좌표 */
+  /** v3.2 칸 자리는 그 칸(text)에서 읽는다 — 장면 파일이 모두 실리며 답안지를 여러 번 그려 SH 는 마지막 장면 것이 남았다(2쪽 자리가 장면마다 다름) */
+  function fieldOf(t) { if (!t) return null; return { x: +t.getAttribute('x'), y: +t.getAttribute('y'), w: +(t.getAttribute('data-w') || 0) }; }
   function penAt(k, v) {
-    var f = SH[k]; if (!f) return { x: 0, y: 0 };
+    var f = fieldOf($(k)); if (!f) return { x: 0, y: 0 };
     var x0 = $(k) && $(k).style.textAnchor === 'middle' ? f.x - f.w / 2 : f.x;
     var tw = 0; try { tw = Math.min(f.w, $(k).getComputedTextLength()); } catch (e) { tw = f.w * .6; }
     if (x0 !== f.x) x0 = f.x - tw / 2;
@@ -348,27 +424,30 @@
   var G = { ox: 420, oy: 760, sx: 50, sy: 2000, w: 800, h: 500 };
   function gx(ppm) { return G.ox + ppm * G.sx; }
   function gy(a) { return G.oy - a * G.sy; }
-  function grid() {
-    var o = [];
-    o.push('<rect x="290" y="168" width="1020" height="700" rx="18" fill="#ffffff" stroke="#d6d9f0" stroke-width="2.5" filter="url(#fSh)"/>');
-    o.push(T(314, 204, '2. 검량선', st(20, 800, DEEP)));
-    o.push(T(1286, 204, '흑색 볼펜만 · 정정은 두 줄', st(15, 700, '#8a90c8', 'text-anchor:end')));
+  /** opt.sy: 흡광도 1 의 길이(기본 2000 = 작은 칸 0.005) — 세로 화면 검량선은 4000(작은 칸 0.0025)으로 세로로 긴 모눈 */
+  function grid(opt) {
+    var o = [], sy = (opt && opt.sy) || G.sy, GH = Math.round(.25 * sy), top = G.oy - GH, rows = GH / 10;
+    // v3.3 카드 바탕·머리글은 gFrame — 답안지 1쪽 2번 모눈으로 들어갈 때(⑥ 끝) 이것부터 사라진다
+    o.push('<g class="gFrame"><rect x="290" y="' + (top - 92) + '" width="1020" height="' + (GH + 200) + '" rx="18" fill="#ffffff" stroke="#cfcfd6" stroke-width="2.5" filter="url(#fSh)"/>');   /* fix84 흑백 카드 — 테두리 회색 */
+    o.push(T(334, top - 56, '2. 검량선 작성', st(20, 800, '#1a1a1a')));   // v3.1 점 찍기 확대(dot 시점)에서도 안 잘리게
+    o.push(T(1252, top - 56, '흑색 볼펜만 · 정정은 두 줄', st(15, 700, '#77777f', 'text-anchor:end')) + '</g>');
     var a = [], b = [], c = [];
     for (var i = 0; i <= 80; i++) {
-      var x = G.ox + i * 10, d = 'M' + x + ' ' + (G.oy - G.h) + ' V' + G.oy;
+      var x = G.ox + i * 10, d = 'M' + x + ' ' + top + ' V' + G.oy;
       (i % 10 === 0 ? c : i % 5 === 0 ? b : a).push(d);
     }
-    for (var j = 0; j <= 50; j++) {
+    for (var j = 0; j <= rows; j++) {
       var y = G.oy - j * 10, e = 'M' + G.ox + ' ' + y + ' H' + (G.ox + G.w);
       (j % 10 === 0 ? c : j % 5 === 0 ? b : a).push(e);
     }
-    o.push('<path d="' + a.join(' ') + '" stroke="#f2dccf" stroke-width="1"/>');
-    o.push('<path d="' + b.join(' ') + '" stroke="#ecc3ad" stroke-width="1.3"/>');
-    o.push('<path d="' + c.join(' ') + '" stroke="#e0a688" stroke-width="1.8"/>');
+    // fix84 흑백 카드 — 모눈은 답안지 paperGrid() 와 같은 회색 세 단(⑥ 끝에 답안지 2번으로 들어갈 때 이음매 없음)
+    o.push('<path d="' + a.join(' ') + '" stroke="#d9d9de" stroke-width="1.2"/>');
+    o.push('<path d="' + b.join(' ') + '" stroke="#bdbdc4" stroke-width="1.5"/>');
+    o.push('<path d="' + c.join(' ') + '" stroke="#96969f" stroke-width="2"/>');
     // 축(수험자가 그린 선 — 볼펜 검정)
     o.push('<path d="M' + G.ox + ' ' + G.oy + ' H' + (G.ox + G.w + 26) + ' M' + (G.ox + G.w + 14) + ' ' + (G.oy - 8) + ' L' + (G.ox + G.w + 26) + ' ' + G.oy + ' L' + (G.ox + G.w + 14) + ' ' + (G.oy + 8) + '" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>');
-    o.push('<path d="M' + G.ox + ' ' + G.oy + ' V' + (G.oy - G.h - 26) + ' M' + (G.ox - 8) + ' ' + (G.oy - G.h - 14) + ' L' + G.ox + ' ' + (G.oy - G.h - 26) + ' L' + (G.ox + 8) + ' ' + (G.oy - G.h - 14) + '" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>');
-    [0, 5, 10, 15].forEach(function (p) { o.push(T(gx(p), G.oy + 32, String(p), st(24, 800, INK, 'text-anchor:middle'))); });
+    o.push('<path d="M' + G.ox + ' ' + G.oy + ' V' + (top - 26) + ' M' + (G.ox - 8) + ' ' + (top - 14) + ' L' + G.ox + ' ' + (top - 26) + ' L' + (G.ox + 8) + ' ' + (top - 14) + '" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>');
+    [0, 5, 10, 15].forEach(function (p) { o.push(T(gx(p), G.oy + 32, String(p), st(24, 800, '#1d1d1f', 'text-anchor:middle'))); });
     return o.join('\n');
   }
 
@@ -432,7 +511,7 @@
     meter: meter, lcd: lcd, lid: lid, power: power, press: press, KEYS: KEYS, SLOT: SLOT,
     cell: cell, cellLevel: cellLevel, rack: rack, wipes: wipes, tissue: tissue, flask: flask, beaker: beaker,
     sheet: sheet, write: write, penAt: penAt, stamp: stampSet, hi: hi, SH: SH,
-    grid: grid, G: G, gx: gx, gy: gy, pen: pen, ruler: ruler,
+    grid: grid, miniGraph: miniGraph, SHEET_H: PH, slot: function () { return SLOT; }, G: G, gx: gx, gy: gy, pen: pen, ruler: ruler,
     T: T, st: st
   };
 })(window.MG);

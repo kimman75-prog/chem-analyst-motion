@@ -2,5 +2,5 @@
 .sc-std .ch { font-size: 17.5px; line-height: 1.28; }
 .sc-std #cap { width: max-content; max-width: min(92%, 900px); }
 /* v2 자막 띠 흐림 — 카메라 밖으로 내려간 눈금·라벨이 자막 밑에 와도 자막이 읽히게(자막 높이 = 엔진 fit 의 band 와 같은 식) */
-.sc-std #stage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(clamp(20px, 2.15vw, 30px) * 3 + 3.2% + 30px); background: linear-gradient(to bottom, rgba(240, 242, 251, 0), rgba(240, 242, 251, .84) 34%, rgba(240, 242, 251, .92)); pointer-events: none; z-index: 1; }
+.sc-std #stage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--capfs) * 3 + 2% + 30px); background: linear-gradient(to bottom, rgba(240, 242, 251, 0), rgba(240, 242, 251, .84) 34%, rgba(240, 242, 251, .92)); pointer-events: none; z-index: 1; }
 .sc-std #cap { z-index: 2; }

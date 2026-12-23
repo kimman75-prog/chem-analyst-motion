@@ -14,22 +14,23 @@
   var X = SP.gx, Y = SP.gy, T = SP.T, st = SP.st;
 
   var GS = .8, GX = 40 - 290 * GS, GY = 240 - 168 * GS;       // 그래프 배율·자리(용지 x 40–856 · y 240–800)
-  var SX = 900, SY = 50, SS = .98;
+  var SX = 900, SY = 40, SS = .9;   // v3.2 답안지 두 장(1쪽 = 표 · 붙인 검량선 / 2쪽 = 3·4번) — 2쪽은 같은 자리에 겹쳐 두고 3번을 쓸 때 넘겨 올린다
   var YA = .105, XR = 7, HX = X(XR), HY = Y(YA);
 
   var CAM = {
-    all: [20, 30, 1530, 840],
-    end: [20, -140, 1530, 840],   // 끝 화면 — 제목을 답안 위 빈자리에
+    all: [20, 30, 1480, 845],
+    end: [20, -140, 1480, 845],   // 끝 화면 — 제목을 답안 위 빈자리에
     lcd: [20, 40, 720, 300],
-    sheetT: [880, 40, 1520, 400],
-    rec: [20, 30, 1530, 840],   // v2.9 A01 — 측정값과 답안지를 함께
-    conc: [20, 30, 1530, 840],
-    graph: [20, 30, 1530, 840],   // v2.9 가로 화면: 기계·그래프·답안지를 다(반쯤 걸려 잘리는 것 없이)
-    calc: [990, 452, 1630, 812]
+    sheetT: [885, 90, 1475, 422],
+    rec: [20, 30, 1480, 845],   // v2.9 A01 — 측정값과 답안지를 함께
+    conc: [20, 30, 1480, 845],
+    graph: [20, 30, 1480, 845],   // v2.9 가로 화면: 기계·그래프·답안지를 다(반쯤 걸려 잘리는 것 없이)
+    calc: [885, 72, 1475, 470],   // v3.3 2쪽 3번 표(7.00 ppm) + 4번 계산과정 — 계산기 판이 덮지 않는 자리에(mount 의 roomCam)
+    ans: [885, 200, 1475, 800]     // v3.3 2쪽 4번 전체(계산과정 빈칸 · 답 칸)
   };
 
-  var TXT = { shV0: '0.000', shV1: '0.075', shV2: '0.150', shV3: '0.225', shV5: '1.050', shV4: '0.105', shV6: '7.00',
-    shV7: '7.00 ppm × 10 = 70.00 ppm (미지시료 원액)', shV8: '1,000 ppm ÷ 70.00 ppm = 14.285… ≒ 14.29', shV9: '14.29' };
+  var TXT = { shV0: '0.000', shV1: '0.075', shV2: '0.150', shV3: '0.225', shV5: '1.050', shV4: '0.105', shV6: '7.00 ppm',
+    shV7: '7.00 ppm × 10 = 70.00 ppm (미지시료 원액)', shV8: '1,000 ppm ÷ 70.00 ppm = 14.285…', shV8r: '≒ 14.29', shV9: '14.29' };   // fix81 반올림은 A06 에서(미리 보이면 A06 답이 보인다)
 
   // 그래프(지역 좌표 = 무대 기본 자리)
   var g = [SP.grid(),
@@ -49,7 +50,7 @@
   // 확대 띠(x 5 → 7: 작은 칸 10개)
   //  그래프 지역 좌표의 빈 왼쪽 위(검량선 위쪽)에 띄운다
   var L = ['<g id="anLp" opacity="0"><rect x="436" y="272" width="470" height="176" rx="16" fill="#fff" stroke="#4f57a8" stroke-width="2.6" filter="url(#fShS)"/>'];
-  for (var i = 0; i <= 12; i++) { var lx = 476 + i * 32; L.push('<path d="M' + lx + ' 318 V' + (i % 5 === 0 ? 368 : 352) + '" stroke="' + (i % 5 === 0 ? '#e0a688' : '#ecc3ad') + '" stroke-width="' + (i % 5 === 0 ? 2.6 : 1.8) + '"/>'); }
+  for (var i = 0; i <= 12; i++) { var lx = 476 + i * 32; L.push('<path d="M' + lx + ' 318 V' + (i % 5 === 0 ? 368 : 352) + '" stroke="' + (i % 5 === 0 ? '#96969f' : '#bdbdc4') + '" stroke-width="' + (i % 5 === 0 ? 2.6 : 1.8) + '"/>'); }
   L.push('<path d="M476 352 H860" stroke="#1a1a1a" stroke-width="3"/>');
   L.push('<rect id="anLpB" x="476" y="326" width="0" height="20" fill="#6e76c8" opacity=".25"/>');
   L.push(T(476, 394, '5', st(24, 800, '#34374e', 'text-anchor:middle')));
@@ -74,16 +75,16 @@
     '</g>',
     '<g id="anGr" transform="translate(' + r1(GX) + ' ' + r1(GY) + ') scale(' + GS + ')">' + g.join('\n') + L.join('\n') + '</g>',
     '<rect id="anTCard" x="56" y="262" width="560" height="146" rx="20" fill="#ffffff" fill-opacity=".95" stroke="#d6d9f0" stroke-width="2" opacity="0"/>',
-    '<g id="anSh" transform="translate(' + SX + ' ' + SY + ') scale(' + SS + ')">' + SP.sheet() + SP.pen('anPen') + '</g>'
+    '<g id="anSh" transform="translate(' + SX + ' ' + SY + ') scale(' + SS + ')">' + SP.sheet({ graph: true, p2: { x: 0, y: 0 } }) + SP.pen('anPen') + '</g>'
   ].join('\n');
 
   // ───────────────────────────── 상태
   var S;
   function fresh() {
     if (MG.s3d) { MG.s3d.hide(); MG.s3d.reset(); }
-    S = { t: 0, w: { shV0: 1, shV1: 1, shV2: 1, shV3: 1, shV5: 1, shV4: 0, shV6: 0, shV7: 0, shV8: 0, shV9: 0 },
+    S = { t: 0, w: { shV0: 1, shV1: 1, shV2: 1, shV3: 1, shV5: 1, shV4: 0, shV6: 0, shV7: 0, shV8: 0, shV8r: 0, shV9: 0 },
       s: { shS0: 1, shS1: 1, shS2: 1, shS3: 1, shS5: 1, shS4: 0 }, penK: 'shV4', penV: 0, hi: 0, hiBox: null,
-      ya: 0, h: 0, v: 0, x: 0, xr: 0, lp: 0, lpB: 0, card: 0 };
+      ya: 0, h: 0, v: 0, x: 0, xr: 0, lp: 0, lpB: 0, card: 0, pg: 0, rd: 0 };
   }
   function put(o) { Object.keys(o).forEach(function (k) { S[k] = o[k]; }); }
 
@@ -96,12 +97,15 @@
     if (S.penV > .01) { var p = SP.penAt(S.penK, S.w[S.penK]); pn.setAttribute('transform', 'translate(' + r1(p.x) + ' ' + r1(p.y + 2 * Math.sin(S.t * 9)) + ')'); }
     SP.hi(S.hiBox, S.hi);
     $('anGr').style.opacity = r2(MG.glass.edge(40, 856));
-    $('anSh').style.opacity = r2(MG.glass.edge(880, 1520));   // v2.9 세로 화면에서 답안지를 볼 때 옆 그래프가 반쯤 걸리면 감춘다
+    $('anCard').style.opacity = r2(MG.glass.edge(40, 672));   // fix82 기기 화면 카드도 잘리면 흐리게(A06 'ans' · 넓은 화면 계산기 시점)
+    $('anSh').style.opacity = r2(MG.glass.edge(890, 1470));   // v3.2 답안지 폭(900–1458)에 맞춤
+    var p2 = $('shP2'); if (p2) { p2.setAttribute('transform', S.pg < .999 ? 'translate(' + r1((1 - S.pg) * 260) + ' ' + r1((1 - S.pg) * -30) + ') rotate(' + r1((1 - S.pg) * 6) + ' 310 440)' : ''); p2.style.opacity = r2(S.pg); }   // 2쪽 넘겨 올리기   // v2.9 세로 화면에서 답안지를 볼 때 옆 그래프가 반쯤 걸리면 감춘다
     $('anYA').style.opacity = r2(S.ya);
     $('anH').setAttribute('x2', r1(X(0) + (HX - X(0)) * S.h));
     $('anV').setAttribute('y2', r1(HY + (Y(0) - HY) * S.v));
     $('anX').style.opacity = r2(S.x);
     $('anXR').style.opacity = r2(S.xr);
+    var rd = $('shRd'); if (rd) rd.style.opacity = r2(S.rd);   // fix81 답안지 2번 그래프의 읽기 점선
     $('anLp').style.opacity = r2(S.lp);
     $('anLpQ').setAttribute('opacity', r2(1 - S.xr)); $('anLpA').setAttribute('opacity', r2(S.xr)); $('anLp7').setAttribute('opacity', r2(S.xr));
     $('anLpB').setAttribute('width', r1(320 * S.lpB));
@@ -122,8 +126,9 @@
     A01: function () { fresh(); },
     A02: function () { fresh(); S.w.shV4 = 1; S.s.shS4 = 1; },
     A03: function () { SETUP.A02(); put({ ya: 1, h: 1, x: 1 }); },
-    A04: function () { SETUP.A03(); put({ v: 1, xr: 1 }); S.w.shV6 = 1; },
-    A05: function () { SETUP.A04(); S.w.shV7 = 1; }
+    A04: function () { SETUP.A03(); put({ v: 1, xr: 1, pg: 1, rd: 1 }); S.w.shV6 = 1; },
+    A05: function () { SETUP.A04(); S.w.shV7 = 1; },
+    A06: function () { SETUP.A05(); S.w.shV8 = 1; }
   };
 
   var STEPS = [
@@ -147,7 +152,7 @@
       ch: [
         { t: '표의 「미지시료(최종값)」 칸', ok: true },
         { t: '「범위를 벗어난 경우」 칸', bad: '0.105는 범위(0.075 ~ 0.225) 안이에요.\n최종값 칸에 적어요.' },
-        { t: '× 10 해서 1.050으로 적어요', bad: '흡광도는 기기 값 그대로 — 0.105.\n희석배수는 농도에서 곱해요.' }
+        { t: '× 10 해서 1.050으로 적어요', bad: '흡광도는 기기 값 그대로 — 0.105.\n10배 희석은 농도에서 곱해요.' }   // fix83 ⑧ 의 '희석배수'는 4번 답(14.29)만
       ],
       setup: SETUP.A01,
       run: function () {
@@ -189,38 +194,65 @@
       run: function () {
         say('7.00 ppm — 소수 둘째 자리까지.', 'ok');
         return tween(S, 'xr', 1, .4, easeOut).then(function () { return wait(700); }).then(function () { return camTo('conc', .8); })
-          .then(function () { S.hiBox = [20, 486, 580, 64]; return tween(S, 'hi', 1, .4); })
+          .then(function () { say('읽은 자리는 답안지 2번 그래프에도\n점선으로 남겨요.', 'ok'); return tween(S, 'rd', 1, .8, easeIO); })   // fix81 책 모범답안처럼 (0.105) → (7.00)
+          .then(function () { return wait(900); })
+          .then(function () { say('3번은 다음 장(2쪽)에 적어요.', 'ok'); return tween(S, 'pg', 1, .8, easeOut); })
+          .then(function () { S.hiBox = [20, 74, 580, 92]; return tween(S, 'hi', 1, .4); })
           .then(function () { return record('shV6', null); })
           .then(function () { tween(S, 'hi', 0, .4); return wait(800); });
       }
     },
-    {
-      id: 'A04', name: '원액 농도', cam: 'calc',
-      guide: '희석 시료는 7.00 ppm. 10배 희석했어요.\n미지시료 원액의 농도는?',
-      ch: [
-        { t: '7.00 × 10 = 70.00 ppm', ok: true },
-        { t: '7.00 ÷ 10 = 0.700 ppm', bad: '10배 묽혔으니 원액은 10배 진해요 —\n곱해요.' },
-        { t: '7.00 ppm 그대로', bad: '희석배수 10을 곱해야\n원액 농도예요.' }
+    // v3.3 계산은 계산기로 직접(사용자 2026-12-22 「계산할때 계산기도 넣어서 직접 계산하게 해」) — 판은 js/calc.js
+    MG.calc.step({
+      id: 'A04', name: '원액 농도', cam: 'calc', setup: SETUP.A04,
+      guide: '희석 시료는 7.00 ppm, 10배 희석했어요.\n미지시료 원액의 농도를 계산기로 구해요.',
+      task: '미지시료 원액 농도 = ? (ppm)',
+      want: 70, seq: ['7', '.', '0', '0', '×', '1', '0', '='],
+      wrong: [
+        { test: function (r) { return MG.calc.near(r, .7); }, msg: '10배 묽혔으니 미지시료 원액은\n10배 진해요 — 곱해요.' },
+        { test: function (r) { return MG.calc.near(r, 7); }, msg: '10배 희석했으니 10을 곱해야\n미지시료 원액 농도예요.' }
       ],
-      setup: SETUP.A04,
+      miss: '희석 시료 농도 × 10(10배 희석) —\n7.00 × 10 을 눌러 봐요.',
+      ok: '맞아요. 7.00 × 10 = 70.00 ppm',
+      keep: true,
       run: function () {
-        say('7.00 × 10 = 70.00 ppm.', 'ok');
+        say('7.00 ppm × 10 = 70.00 ppm —\n계산과정에 적어요.', 'ok');
         return record('shV7', null, 1.8).then(function () { return wait(1000); });
       }
-    },
-    {
-      id: 'A05', name: '희석배수', cam: 'calc',
-      guide: '원액 1,000 ppm을 몇 배 묽혀\n미지시료 70.00 ppm이 됐을까요?',
-      ch: [
-        { t: '1,000 ÷ 70.00 = 14.29\u00a0배', ok: true },
-        { t: '1,000 ÷ 70.00 = 14.28\u00a0배', bad: '셋째 자리 5는 올려요 — 14.29.\n반올림을 틀리면 감점돼요.' },
-        { t: '1,000 ÷ 70.00 = 14.3\u00a0배', bad: '소수 둘째 자리까지 —\n14.29 배로 적어요.' }
+    }),
+    MG.calc.step({
+      id: 'A05', name: '희석배수', cam: 'calc', setup: SETUP.A05,
+      guide: '표준용액 1,000 ppm 기준, 미지시료 원액\n70.00 ppm은 몇 배 희석됐을까요?',   // fix81 '원액'은 미지시료 원액(70.00)만 — 1,000 ppm 은 표준용액(책 586쪽 4번)
+      task: '희석배수 = ? (배)',
+      want: 1000 / 70, tol: .005, seq: ['1', '0', '0', '0', '÷', '7', '0', '='],   // 14.2857… 또는 14.29 를 쳐도 맞음 · 14.28 · 14.3 은 아님
+      wrong: [
+        { test: function (r) { return MG.calc.near(r, .07); }, msg: '거꾸로 나눴어요 —\n표준용액 1,000 ÷ 미지시료 70.00.' },
+        { test: function (r) { return MG.calc.near(r, 1000 / 7); }, msg: '희석한 7.00 ppm 말고\n미지시료 원액 70.00 ppm으로 나눠요.' },
+        { test: function (r) { return MG.calc.near(r, 70000); }, msg: '곱하지 말고 나눠요 —\n1,000 ÷ 70.00.' },
+        { test: function (r) { return MG.calc.near(r, 14.28); }, msg: '셋째 자리 5는 올려요 — 14.29.\n반올림을 틀리면 감점돼요.' },
+        { test: function (r) { return MG.calc.near(r, 14.3); }, msg: '소수 둘째 자리까지 —\n14.29 배예요.' }
       ],
-      setup: SETUP.A05,
+      miss: '표준용액 농도 ÷ 미지시료 원액 농도 —\n1,000 ÷ 70.00 을 눌러 봐요.',
+      ok: '맞아요. 1,000 ÷ 70.00 = 14.2857…',
+      keep: true,
       run: function () {
-        say('1,000 ÷ 70.00 = 14.285… → 14.29.', 'ok');
-        return record('shV8', null, 2)
-          .then(function () { return record('shV9', null, .8); })
+        say('1,000 ppm ÷ 70.00 ppm = 14.285… —\n계산과정에 적어요.', 'ok');
+        return record('shV8', null, 2).then(function () { return wait(800); });
+      }
+    }),
+    {
+      id: 'A06', name: '답 반올림', cam: 'ans',
+      guide: '계산기 값은 14.2857…\n답 칸에는 몇 배라고 적을까요?',
+      ch: [
+        { t: '14.29\u00a0배', ok: true },
+        { t: '14.28\u00a0배', bad: '셋째 자리 5는 올려요 — 14.29.\n반올림을 틀리면 감점돼요.' },
+        { t: '14.3\u00a0배', bad: '소수 둘째 자리까지 —\n14.29 배로 적어요.' }
+      ],
+      setup: SETUP.A06,
+      run: function () {
+        say('≒ 14.29 — 소수 둘째 자리까지 반올림해\n계산과정 끝에도 적어요.', 'ok');   // fix81
+        return record('shV8r', null, .7)
+          .then(function () { say('답 : 14.29 배', 'ok'); return record('shV9', null, .8); })
           .then(function () { say('계산과정과 답이 같아야 해요 — 다르면 0점.', 'ok'); return wait(2000); });
       }
     }
@@ -236,7 +268,7 @@
     svg: SVG,
     cams: CAM,
     home: 'all',
-    title: { x: 80, y: 336, h: '⑧ 답안 작성', sub: '0.105 → 7.00 ppm → 70.00 ppm → 14.29 배', end: { x: 40, y: -58 } },
+    title: { x: 80, y: 336, h: '⑧ 답안 작성', sub: '최종값 기록 → 농도 읽기 → 계산기로 희석배수', end: { x: 40, y: -58 } },   // fix83 제목에 답(7.00 · 70.00 · 14.29)을 미리 보이지 않는다
     done: {
       label: '답안 완성',
       sub: function (miss) { return '실수 ' + miss + '번 · 70.00 ppm · 희석배수 14.29'; },
@@ -245,8 +277,8 @@
     next: { k: '→', t: '⑨ 정리·제출', scene: 'finish' },
     steps: SP.mix(STEPS),
     fresh: fresh,
-    mount: function () { $('app').classList.add('sc-an'); var P = { lcd: [20, 40, 870, 810], rec: [880, 45, 1520, 892], conc: [880, 45, 1520, 892], graph: [30, 230, 870, 810], calc: [880, 45, 1520, 892] };   // v2.9 세로 화면은 답안지 한 장을 통째로(빈 띠·잘린 제목 없이)
-      SP.autoFit(CAM, { portrait: { small: P, big: P } }); MG.s3d.preload(['blank', 'unk_dil'], true); },
+    mount: function () { $('app').classList.add('sc-an'); var P = { lcd: [20, 40, 870, 810], rec: [885, 30, 1475, 845], conc: [885, 30, 1475, 845], graph: [30, 230, 870, 810], calc: [885, 72, 1475, 470], ans: [885, 200, 1475, 800] };   // v2.9 세로 화면은 답안지 한 장을 통째로(빈 띠·잘린 제목 없이)
+      SP.autoFit(CAM, { portrait: { small: P, big: P } }); MG.calc.roomCam(CAM, 'calc'); MG.s3d.preload(['blank', 'unk_dil'], true); },
     render: render,
     outro: function () { tween(S, 'lp', 0, .4); return camTo('end', 1.4); },
     inspect: function () {

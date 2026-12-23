@@ -1,0 +1,87 @@
+/* 화면 계산기(js/calc.js) — 가로 무대: 오른쪽 판(4칸×5줄, 키 낮은 가로 화면은 5칸×4줄 .c5) · 세로 무대: 자막 바로 위 아래쪽 판(.bottom .c5)
+   크기·자리는 calc.js 가 무대 크기로 정해 style(left·top·width)과 --ck(단추 높이) --cg(사이) --cp(안쪽 여백) --cd(창 높이)
+   --ckf(단추 글자) --cex(식 글자) --cof(결과 글자) 로 넘긴다. 빛깔은 css/engine.css :root(라벤더) 그대로. */
+.calc {
+  position: absolute; z-index: 6; left: 0; top: 0; width: 300px;
+  display: flex; flex-direction: column; gap: var(--cg, 8px); padding: var(--cp, 14px);
+  background: #fff; border: 1px solid var(--lav-2); border-radius: 22px;
+  box-shadow: 0 16px 40px rgba(61, 66, 128, .16), 0 2px 8px rgba(61, 66, 128, .08);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  opacity: 0; transform: translateX(28px);
+  transition: opacity .3s ease, transform .42s cubic-bezier(.2, .9, .2, 1);
+}
+.calc.bottom { transform: translateY(28px); }
+.calc.in { opacity: 1; transform: none; }
+.calc.out { opacity: 0; pointer-events: none; transition-duration: .25s; }
+.calc.fin .calc-keys { opacity: .45; }
+
+/* 창: 친 식 한 줄(넘치면 앞쪽이 잘림) + 결과 크게 */
+.calc-scr {
+  height: var(--cd, 84px); padding: 0 14px; border-radius: 14px;
+  background: var(--lav-1); border: 1px solid var(--lav-2);
+  display: flex; flex-direction: column; justify-content: center; overflow: hidden;
+  transition: background-color .2s, border-color .2s;
+}
+.calc-ex {
+  display: flex; justify-content: flex-end; overflow: hidden; white-space: nowrap; min-height: 1.3em;
+  font-size: var(--cex, 16px); font-weight: 600; line-height: 1.3; color: var(--ink-3); font-variant-numeric: tabular-nums;
+}
+.calc-ex span { flex: none; }
+.calc-out {
+  overflow: hidden; white-space: nowrap; text-align: right;
+  font-size: var(--cof, 36px); font-weight: 800; line-height: 1.12; letter-spacing: -.01em; color: var(--ink); font-variant-numeric: tabular-nums;
+}
+.calc-scr.ok { background: #e4f3ec; border-color: #9fd0ba; }
+.calc-scr.ok .calc-out { color: var(--ok); }
+.calc-scr.bad, .calc-scr.err { background: #fbeef0; border-color: #ecb7bd; }
+.calc-scr.bad .calc-out, .calc-scr.err .calc-out { color: var(--bad); }
+.calc-scr.shake { animation: shake .45s; }
+
+/* 단추 */
+.calc-keys {
+  display: grid; gap: var(--cg, 8px); grid-auto-rows: var(--ck, 56px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas: "kc kb kd km" "k7 k8 k9 ks" "k4 k5 k6 ka" "k1 k2 k3 ke" "k0 k0 kp ke";
+  transition: opacity .25s;
+}
+.calc.c5 .calc-keys {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-areas: "k7 k8 k9 kd kc" "k4 k5 k6 km kb" "k1 k2 k3 ks ke" "k0 k0 kp ka ke";
+}
+.calc-k {
+  display: flex; align-items: center; justify-content: center; min-width: 0; margin: 0; padding: 0;
+  font: inherit; font-size: var(--ckf, 24px); font-weight: 700; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums;
+  background: #fff; border: 1.5px solid var(--lav-3); border-radius: 14px; box-shadow: 0 2px 0 var(--lav-2);
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: transform .08s ease, background-color .12s, border-color .12s, box-shadow .12s;
+}
+.calc-k.calc-op { color: var(--acc-d); background: var(--lav-1); font-size: calc(var(--ckf, 24px) * 1.12); }
+.calc-k.calc-fn { color: var(--ink-2); background: #f5f6fc; }
+.calc-k.calc-eq { color: #fff; background: var(--acc); border-color: var(--acc); box-shadow: 0 2px 0 var(--acc-d); font-size: calc(var(--ckf, 24px) * 1.15); }
+.calc-k.on { transform: translateY(2px) scale(.96); box-shadow: none; background: var(--lav-2); border-color: var(--acc); }
+.calc-k.calc-eq.on { background: var(--acc-d); border-color: var(--acc-d); }
+.calc-k:focus { outline: none; }
+.calc-k:focus-visible { outline: 3px solid rgba(110, 118, 200, .45); outline-offset: 2px; }
+@media (hover: hover) {
+  .calc-k:hover { border-color: var(--acc); }
+  .calc-k.calc-eq:hover { background: var(--acc-d); }
+}
+
+/* 아래 띠 이름표 — curve.css .cv-dot 과 같은 결(알약 + 할 일) */
+.calc-bar {
+  display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-width: 0; min-height: 44px;
+  opacity: 0; transform: translateY(8px); transition: opacity .35s ease, transform .45s cubic-bezier(.2, .9, .2, 1);
+}
+.calc-bar.in { opacity: 1; transform: none; }
+.calc-bar.fin { opacity: .45; }
+.calc-bar-k { flex: none; font-size: 14px; font-weight: 800; color: #fff; background: var(--acc); border-radius: 999px; padding: 6px 14px; }
+.calc-bar b { min-width: 0; font-size: 20px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 599px) {
+  .calc-bar { gap: 8px; min-height: 38px; }
+  .calc-bar-k { font-size: 12px; padding: 5px 10px; }
+  .calc-bar b { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calc, .calc-bar, .calc-k { transition-duration: .01s; }
+  .calc-scr.shake { animation: none; }
+}

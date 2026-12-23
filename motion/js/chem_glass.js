@@ -195,24 +195,22 @@
         ' Q' + r1(-sw / 2 - 2 * K) + ' ' + r1(ty - 14 * K) + ' ' + r1(-sw / 2) + ' ' + r1(ty - 14 * K) + ' L' + r1(sw / 2) + ' ' + r1(ty - 14 * K) + ' Q' + r1(sw / 2 + 2 * K) + ' ' + r1(ty - 14 * K) + ' ' + r1(sw / 2 + 2 * K) + ' ' + r1(ty - 12 * K) +
         ' L' + r1(sw / 2 + 2 * K) + ' ' + r1(ty - 2 * K) + ' L' + r1(sw / 2) + ' ' + r1(ty - 1 * K) + ' L' + r1(F_NECK * K - 1) + ' ' + r1(ty + 9 * K) + ' Z" fill="#f4f5fd" stroke="' + LINE + '" stroke-width="2.6" stroke-linejoin="round"/>' +
         '<path d="M' + r1(-sw / 2 + 2) + ' ' + r1(ty - 8 * K) + ' H' + r1(sw / 2 - 2) + '" stroke="#c9cdec" stroke-width="2"/></g>';
-      if (o.press > .01 && o.tilt) {   // v2.9 뒤집을 때 몸통을 감싸 쥔 손(손바닥 + 네 손가락) — 손끝만 떠 보였다
-        var hr = fr(40) * K, hs = '<g opacity="' + r1(o.press * Math.min(1, Math.abs(o.tilt) / 20)) + '">';
-        hs += '<ellipse cx="' + r1(hr * .98) + '" cy="' + r1(-19 * K) + '" rx="' + r1(11 * K) + '" ry="' + r1(21 * K) + '" fill="#f9cfae" stroke="#b9764c" stroke-width="2.6"/>';
-        [-7, -14.5, -22, -29.5].forEach(function (yy, j) {   // v2.9 바닥 쪽을 쥔다 — 이름표를 가리지 않게
-          var x0 = -hr * (.18 + .08 * (j % 2)), x1 = hr * 1.02;
-          hs += '<rect x="' + r1(x0) + '" y="' + r1(yy * K - 3.6 * K) + '" width="' + r1(x1 - x0) + '" height="' + r1(7.2 * K) + '" rx="' + r1(3.6 * K) + '" fill="#f9cfae" stroke="#b9764c" stroke-width="2.2"/>';
-        });
-        s += hs + '</g>';
+      var SK = '#f9cfae', SL = '#b9764c';
+      function rr(x, y, w, h, r) { return '<rect x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(w) + '" height="' + r1(h) + '" rx="' + r1(r) + '" fill="' + SK + '" stroke="' + SL + '" stroke-width="2.4"/>'; }
+      if (o.press > .01 && o.tilt) {   // v3.0 바닥을 받친 손(손바닥 + 손끝) — 거꾸로 들 때 병을 떨어뜨리지 않게
+        var R0 = fr(0) * K, bh = '<g opacity="' + r1(o.press * Math.min(1, Math.abs(o.tilt) / 20)) + '">';
+        bh += '<ellipse cx="0" cy="' + r1(9 * K) + '" rx="' + r1(R0 * .86) + '" ry="' + r1(8 * K) + '" fill="' + SK + '" stroke="' + SL + '" stroke-width="2.6"/>';
+        for (var j = 0; j < 4; j++) bh += rr((-.66 + .44 * j) * R0 - 3.4 * K, -5 * K, 6.8 * K, 13 * K, 3.4 * K);
+        s += bh + '</g>';
       }
-      if (o.press > .01 && o.tilt) {   // v2.9 마개 쪽을 누르는 다른 손(주먹) — 손끝만 떠 보였다
-        var fy = ty - 14.5 * K;
-        s += '<g opacity="' + r1(o.press * Math.min(1, Math.abs(o.tilt) / 20)) + '"><path d="M' + r1(-15 * K) + ' ' + r1(fy - 6 * K) + ' Q' + r1(-17 * K) + ' ' + r1(fy - 26 * K) + ' 0 ' + r1(fy - 27 * K) + ' Q' + r1(17 * K) + ' ' + r1(fy - 26 * K) + ' ' + r1(15 * K) + ' ' + r1(fy - 6 * K) + ' Q' + r1(10 * K) + ' ' + r1(fy - 1 * K) + ' ' + r1(6 * K) + ' ' + r1(fy - 3 * K) + ' L' + r1(-6 * K) + ' ' + r1(fy - 3 * K) + ' Q' + r1(-10 * K) + ' ' + r1(fy - 1 * K) + ' ' + r1(-15 * K) + ' ' + r1(fy - 6 * K) + ' Z" fill="#f9cfae" stroke="#b9764c" stroke-width="2.6" stroke-linejoin="round"/>' +
-          '<path d="M' + r1(-8 * K) + ' ' + r1(fy - 14 * K) + ' Q' + r1(-4 * K) + ' ' + r1(fy - 10 * K) + ' 0 ' + r1(fy - 14 * K) + ' M0 ' + r1(fy - 14 * K) + ' Q' + r1(4 * K) + ' ' + r1(fy - 10 * K) + ' ' + r1(8 * K) + ' ' + r1(fy - 14 * K) + '" fill="none" stroke="#b9764c" stroke-width="2" stroke-linecap="round"/></g>';
-      }
-      if (o.press > .01) {   // v2.7 마개를 누르는 손가락(병과 함께 돈다)
-        var ft = ty - 14.5 * K, fw = 5.4 * K;
-        s += '<g opacity="' + r1(o.press) + '"><path d="M' + r1(-fw) + ' ' + r1(ft - 17 * K) + ' V' + r1(ft - fw) + ' Q' + r1(-fw) + ' ' + r1(ft) + ' 0 ' + r1(ft) + ' Q' + r1(fw) + ' ' + r1(ft) + ' ' + r1(fw) + ' ' + r1(ft - fw) + ' V' + r1(ft - 17 * K) + ' Q0 ' + r1(ft - 20 * K) + ' ' + r1(-fw) + ' ' + r1(ft - 17 * K) + ' Z" fill="#f9cfae" stroke="#b9764c" stroke-width="2.6" stroke-linejoin="round"/>' +
-          '<path d="M' + r1(-fw * .5) + ' ' + r1(ft - 8 * K) + ' Q0 ' + r1(ft - 9.4 * K) + ' ' + r1(fw * .5) + ' ' + r1(ft - 8 * K) + '" fill="none" stroke="#b9764c" stroke-width="2" stroke-linecap="round"/></g>';
+      if (o.press > .01) {   // v3.0 목을 쥐고 집게손가락으로 마개 위를 꾹 — 마개 + 손가락 이중으로 막고 뒤집는다(사용자)
+        var n = F_NECK * K, top = ty - 14 * K, ix = -sw / 2 - 3 * K, nh = '<g opacity="' + r1(o.press) + '">';
+        nh += rr(n + 1 * K, ty - 2 * K, 20 * K, 40 * K, 9 * K);                       // 손바닥(목 오른쪽)
+        nh += rr(n + 6 * K, top - 7.5 * K, 8 * K, ty + 2 * K - (top - 7.5 * K), 4 * K);  // 집게손가락 — 위로
+        nh += rr(ix, top - 7.5 * K, n + 14 * K - ix, 7.5 * K, 3.75 * K);               // 집게손가락 — 마개 위를 가로질러 누름
+        nh += '<path d="M' + r1(ix + 2.2 * K) + ' ' + r1(top - 5.8 * K) + ' q' + r1(1.6 * K) + ' ' + r1(1.9 * K) + ' 0 ' + r1(3.8 * K) + '" fill="none" stroke="' + SL + '" stroke-width="1.8" stroke-linecap="round"/>';
+        for (var m = 0; m < 3; m++) nh += rr(-n - 3 * K, ty + (6 + 8 * m) * K, 2 * n + 19 * K, 7 * K, 3.5 * K);   // 목을 감싼 세 손가락
+        s += nh + '</g>';
       }
     }
     return s + '</g>';
